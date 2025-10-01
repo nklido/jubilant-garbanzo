@@ -165,7 +165,10 @@ class BattleView {
             pokemonBtn.innerHTML = `
                 <img src="${pokemon.image}" alt="${pokemon.name}"
                     style="width: 30px; height: 30px; vertical-align: middle; image-rendering: pixelated;">
-                ${pokemon.name}
+                <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px;">
+                    <span>${pokemon.name} Lv.${pokemon.level}</span>
+                    <span style="font-size: 11px; color: #666;">HP: ${pokemon.currentHP}/${pokemon.maxHP}</span>
+                </div>
             `;
             pokemonBtn.addEventListener('click', () => callbacks.onSelect(index));
             this.battleOptionsElement.appendChild(pokemonBtn);

@@ -225,7 +225,7 @@ class BattleController {
                     this.battleView.animatePokeballCaught();
                     this.battleView.setText(`Gotcha! ${this.battle.wildPokemon.name} was caught!`);
                     this.game.catchPokemon(this.battle.wildPokemon);
-                    this.pokedexView.update(this.game.caughtPokemonIds);
+                    this.pokedexView.update(this.game.seenPokemonIds, this.game.caughtPokemonIds);
 
                     setTimeout(() => {
                         this.battleView.clearPokeballAnimations();

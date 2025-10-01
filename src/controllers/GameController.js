@@ -17,7 +17,7 @@ class GameController {
     init() {
         this.game.generateMap();
         this.setupEventListeners();
-        this.pokedexView.update(this.game.caughtPokemonIds);
+        this.pokedexView.update(this.game.seenPokemonIds, this.game.caughtPokemonIds);
         this.uiView.updateStepCounter(this.game.steps);
         this.mapView.render(this.game);
     }
