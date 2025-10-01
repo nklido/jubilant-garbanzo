@@ -63,18 +63,12 @@ class GameController {
 
             this.uiView.updateStepCounter(this.game.steps);
 
-            // Check for wild Pokémon encounter
-            if (result.isGrass) {
-                this.checkEncounter();
+            // Check for wild Pokémon encounter (already determined by tile's encounterRate)
+            if (result.hasEncounter) {
+                this.startBattle();
             }
 
             this.mapView.render(this.game);
-        }
-    }
-
-    checkEncounter() {
-        if (Math.random() < 0.15) { // 15% encounter rate
-            this.startBattle();
         }
     }
 

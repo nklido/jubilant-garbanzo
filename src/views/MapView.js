@@ -8,42 +8,114 @@ class MapView {
     render(game) {
         const ctx = this.ctx;
         const tileSize = game.tileSize;
+        const camera = game.camera;
 
         // Clear canvas
         ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-        // Draw map tiles
-        for (let y = 0; y < game.mapHeight; y++) {
-            for (let x = 0; x < game.mapWidth; x++) {
-                const tile = game.map[y][x];
-                ctx.fillStyle = tile.color;
-                ctx.fillRect(x * tileSize, y * tileSize, tileSize, tileSize);
+        // Draw only visible tiles (viewport)
+        for (let y = camera.y; y < camera.y + game.viewportHeight; y++) {
+            for (let x = camera.x; x < camera.x + game.viewportWidth; x++) {
+                if (x >= 0 && x < game.mapWidth && y >= 0 && y < game.mapHeight) {
+                    const tile = game.map[y][x];
+                    const screenX = (x - camera.x) * tileSize;
+                    const screenY = (y - camera.y) * tileSize;
 
-                // Draw grass pattern
-                if (tile.type === 'grass') {
-                    ctx.fillStyle = '#3d6642';
-                    ctx.fillRect(x * tileSize + 2, y * tileSize + 2, 4, 4);
-                    ctx.fillRect(x * tileSize + 10, y * tileSize + 8, 4, 4);
-                    ctx.fillRect(x * tileSize + 20, y * tileSize + 5, 4, 4);
-                    ctx.fillRect(x * tileSize + 15, y * tileSize + 15, 4, 4);
-                    ctx.fillRect(x * tileSize + 25, y * tileSize + 20, 4, 4);
+                    // Draw base tile
+                    ctx.fillStyle = tile.color;
+                    ctx.fillRect(screenX, screenY, tileSize, tileSize);
+
+                    // Draw tile-specific patterns
+                    this.drawTilePattern(ctx, tile.type, screenX, screenY, tileSize);
+
+                    // Draw grid
+                    ctx.strokeStyle = '#00000011';
+                    ctx.strokeRect(screenX, screenY, tileSize, tileSize);
                 }
-
-                // Draw grid
-                ctx.strokeStyle = '#00000022';
-                ctx.strokeRect(x * tileSize, y * tileSize, tileSize, tileSize);
             }
         }
 
-        // Draw player
+        // Draw player (relative to camera)
+        const playerScreenX = (game.player.x - camera.x) * tileSize + tileSize / 2;
+        const playerScreenY = (game.player.y - camera.y) * tileSize + tileSize / 2;
+
         ctx.font = '24px Arial';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(
-            game.player.sprite,
-            game.player.x * tileSize + tileSize / 2,
-            game.player.y * tileSize + tileSize / 2
-        );
+        ctx.fillText(game.player.sprite, playerScreenX, playerScreenY);
+    }
+
+    drawTilePattern(ctx, type, x, y, size) {
+        switch(type) {
+            case 'grass':
+                // Grass tufts
+                ctx.fillStyle = '#3d6642';
+                ctx.fillRect(x + 2, y + 2, 4, 4);
+                ctx.fillRect(x + 10, y + 8, 4, 4);
+                ctx.fillRect(x + 20, y + 5, 4, 4);
+                ctx.fillRect(x + 15, y + 15, 4, 4);
+                ctx.fillRect(x + 25, y + 20, 4, 4);
+                break;
+
+            case 'water':
+                // Water waves
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.fillRect(x + 3, y + 8, 8, 2);
+                ctx.fillRect(x + 15, y + 16, 10, 2);
+                ctx.fillRect(x + 8, y + 20, 6, 2);
+                break;
+
+            case 'house':
+                // House roof pattern
+                ctx.fillStyle = '#654321';
+                ctx.fillRect(x + 4, y + 4, size - 8, size - 8);
+                // Window
+                ctx.fillStyle = '#87CEEB';
+                ctx.fillRect(x + 8, y + 10, 6, 6);
+                ctx.fillRect(x + 18, y + 10, 6, 6);
+                break;
+
+            case 'door':
+                // Door detail
+                ctx.fillStyle = '#4a3621';
+                ctx.fillRect(x + 10, y + 8, 12, 18);
+                // Doorknob
+                ctx.fillStyle = '#FFD700';
+                ctx.fillRect(x + 18, y + 18, 2, 2);
+                break;
+
+            case 'tree':
+                // Tree trunk and foliage
+                ctx.fillStyle = '#1a3a0f';
+                ctx.fillRect(x + 12, y + 16, 8, 12);
+                // Leaves
+                ctx.fillStyle = '#2d5016';
+                ctx.beginPath();
+                ctx.arc(x + 16, y + 12, 10, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+
+            case 'flower':
+                // Flower petals
+                ctx.fillStyle = '#ff69b4';
+                ctx.beginPath();
+                ctx.arc(x + 16, y + 16, 4, 0, Math.PI * 2);
+                ctx.fill();
+                // Center
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(x + 16, y + 16, 2, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+
+            case 'path':
+                // Path stones
+                ctx.fillStyle = '#c4b59a';
+                ctx.fillRect(x + 4, y + 6, 6, 4);
+                ctx.fillRect(x + 14, y + 12, 5, 5);
+                ctx.fillRect(x + 22, y + 8, 4, 4);
+                break;
+        }
     }
 
     show() {

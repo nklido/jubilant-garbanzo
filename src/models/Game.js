@@ -1,34 +1,224 @@
 class Game {
     constructor() {
         this.tileSize = 32;
-        this.mapWidth = 15;
-        this.mapHeight = 15;
+        this.mapWidth = 60;
+        this.mapHeight = 60;
+        this.viewportWidth = 15;
+        this.viewportHeight = 15;
         this.player = {
-            x: 7,
-            y: 7,
+            x: 30,
+            y: 30,
             sprite: '🧍'
+        };
+        this.camera = {
+            x: 0,
+            y: 0
         };
         this.map = [];
         this.pokeballs = 50;
         this.steps = 0;
         this.caughtPokemonIds = new Set();
         this.caughtPokemonList = [];
+        this.updateCamera();
+    }
+
+    updateCamera() {
+        // Center camera on player
+        this.camera.x = Math.max(0, Math.min(
+            this.player.x - Math.floor(this.viewportWidth / 2),
+            this.mapWidth - this.viewportWidth
+        ));
+        this.camera.y = Math.max(0, Math.min(
+            this.player.y - Math.floor(this.viewportHeight / 2),
+            this.mapHeight - this.viewportHeight
+        ));
     }
 
     generateMap() {
         this.map = [];
+
+        // Initialize with ground
         for (let y = 0; y < this.mapHeight; y++) {
             this.map[y] = [];
             for (let x = 0; x < this.mapWidth; x++) {
-                const isGrass = Math.random() < 0.3;
                 this.map[y][x] = {
-                    type: isGrass ? 'grass' : 'ground',
-                    color: isGrass ? '#4a7c4e' : '#8b9e7d'
+                    type: 'ground',
+                    color: '#8b9e7d',
+                    walkable: true,
+                    encounterRate: 0
                 };
             }
         }
-        // Ensure player starting position is ground
-        this.map[this.player.y][this.player.x].type = 'ground';
+
+        // Generate water bodies (lakes)
+        this.generateLakes(3);
+
+        // Generate paths
+        this.generatePaths();
+
+        // Generate houses
+        this.generateHouses(5);
+
+        // Generate grass patches
+        this.generateGrass();
+
+        // Generate trees
+        this.generateTrees();
+
+        // Generate flowers
+        this.generateFlowers();
+
+        // Ensure player starting position is walkable ground
+        this.clearAreaAround(this.player.x, this.player.y, 2);
+    }
+
+    generateLakes(count) {
+        for (let i = 0; i < count; i++) {
+            const centerX = Math.floor(Math.random() * (this.mapWidth - 10)) + 5;
+            const centerY = Math.floor(Math.random() * (this.mapHeight - 10)) + 5;
+            const radius = Math.floor(Math.random() * 4) + 3;
+
+            for (let y = centerY - radius; y <= centerY + radius; y++) {
+                for (let x = centerX - radius; x <= centerX + radius; x++) {
+                    if (x >= 0 && x < this.mapWidth && y >= 0 && y < this.mapHeight) {
+                        const dist = Math.sqrt(Math.pow(x - centerX, 2) + Math.pow(y - centerY, 2));
+                        if (dist < radius) {
+                            this.map[y][x] = {
+                                type: 'water',
+                                color: '#4a90e2',
+                                walkable: false,
+                                encounterRate: 0
+                            };
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    generatePaths() {
+        // Horizontal path
+        const pathY = Math.floor(this.mapHeight / 2);
+        for (let x = 0; x < this.mapWidth; x++) {
+            if (this.map[pathY][x].type !== 'water') {
+                this.map[pathY][x] = {
+                    type: 'path',
+                    color: '#d4c5a9',
+                    walkable: true,
+                    encounterRate: 0
+                };
+            }
+        }
+
+        // Vertical path
+        const pathX = Math.floor(this.mapWidth / 2);
+        for (let y = 0; y < this.mapHeight; y++) {
+            if (this.map[y][pathX].type !== 'water') {
+                this.map[y][pathX] = {
+                    type: 'path',
+                    color: '#d4c5a9',
+                    walkable: true,
+                    encounterRate: 0
+                };
+            }
+        }
+    }
+
+    generateHouses(count) {
+        for (let i = 0; i < count; i++) {
+            const x = Math.floor(Math.random() * (this.mapWidth - 4)) + 2;
+            const y = Math.floor(Math.random() * (this.mapHeight - 4)) + 2;
+
+            // 3x3 house
+            for (let dy = 0; dy < 3; dy++) {
+                for (let dx = 0; dx < 3; dx++) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    if (nx < this.mapWidth && ny < this.mapHeight) {
+                        this.map[ny][nx] = {
+                            type: 'house',
+                            color: '#8B4513',
+                            walkable: false,
+                            encounterRate: 0
+                        };
+                    }
+                }
+            }
+
+            // Door (walkable center bottom)
+            if (y + 2 < this.mapHeight) {
+                this.map[y + 2][x + 1] = {
+                    type: 'door',
+                    color: '#654321',
+                    walkable: true,
+                    encounterRate: 0
+                };
+            }
+        }
+    }
+
+    generateGrass() {
+        for (let y = 0; y < this.mapHeight; y++) {
+            for (let x = 0; x < this.mapWidth; x++) {
+                if (this.map[y][x].type === 'ground' && Math.random() < 0.35) {
+                    this.map[y][x] = {
+                        type: 'grass',
+                        color: '#4a7c4e',
+                        walkable: true,
+                        encounterRate: 0.15
+                    };
+                }
+            }
+        }
+    }
+
+    generateTrees() {
+        for (let i = 0; i < 30; i++) {
+            const x = Math.floor(Math.random() * this.mapWidth);
+            const y = Math.floor(Math.random() * this.mapHeight);
+
+            if (this.map[y][x].type === 'ground' || this.map[y][x].type === 'grass') {
+                this.map[y][x] = {
+                    type: 'tree',
+                    color: '#2d5016',
+                    walkable: false,
+                    encounterRate: 0
+                };
+            }
+        }
+    }
+
+    generateFlowers() {
+        for (let i = 0; i < 50; i++) {
+            const x = Math.floor(Math.random() * this.mapWidth);
+            const y = Math.floor(Math.random() * this.mapHeight);
+
+            if (this.map[y][x].type === 'ground') {
+                this.map[y][x] = {
+                    type: 'flower',
+                    color: '#ffb6c1',
+                    walkable: true,
+                    encounterRate: 0
+                };
+            }
+        }
+    }
+
+    clearAreaAround(x, y, radius) {
+        for (let dy = -radius; dy <= radius; dy++) {
+            for (let dx = -radius; dx <= radius; dx++) {
+                const nx = x + dx;
+                const ny = y + dy;
+                if (nx >= 0 && nx < this.mapWidth && ny >= 0 && ny < this.mapHeight) {
+                    this.map[ny][nx] = {
+                        type: 'ground',
+                        color: '#8b9e7d',
+                        walkable: true,
+                        encounterRate: 0
+                    };
+                }
+            }
+        }
     }
 
     movePlayer(direction) {
@@ -50,17 +240,24 @@ class Game {
                 break;
         }
 
-        // Check boundaries
+        // Check boundaries and walkability
         if (newX >= 0 && newX < this.mapWidth && newY >= 0 && newY < this.mapHeight) {
-            this.player.x = newX;
-            this.player.y = newY;
-            this.steps++;
+            const targetTile = this.map[newY][newX];
 
-            const isGrassTile = this.map[newY][newX].type === 'grass';
-            return { moved: true, isGrass: isGrassTile };
+            if (targetTile.walkable) {
+                this.player.x = newX;
+                this.player.y = newY;
+                this.steps++;
+                this.updateCamera();
+
+                const encounterRate = targetTile.encounterRate || 0;
+                const hasEncounter = encounterRate > 0 && Math.random() < encounterRate;
+
+                return { moved: true, hasEncounter };
+            }
         }
 
-        return { moved: false, isGrass: false };
+        return { moved: false, hasEncounter: false };
     }
 
     shouldAwardPokeball() {
