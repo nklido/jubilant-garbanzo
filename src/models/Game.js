@@ -21,6 +21,7 @@ class Game {
         this.pokeballs = 50;
         this.steps = 0;
         this.caughtPokemonIds = new Set();
+        this.seenPokemonIds = new Set();
         this.caughtPokemonList = [];
 
         // Load saved game if exists
@@ -65,6 +66,9 @@ class Game {
 
         // Generate houses
         this.generateHouses(5);
+
+        // Generate Pokémon Centers (special houses)
+        this.generatePokemonCenters(3);
 
         // Generate grass patches
         this.generateGrass();
@@ -159,6 +163,41 @@ class Game {
                     color: '#654321',
                     walkable: true,
                     encounterRate: 0
+                };
+            }
+        }
+    }
+
+    generatePokemonCenters(count) {
+        for (let i = 0; i < count; i++) {
+            const x = Math.floor(Math.random() * (this.mapWidth - 4)) + 2;
+            const y = Math.floor(Math.random() * (this.mapHeight - 4)) + 2;
+
+            // 3x3 Pokémon Center (red roof)
+            for (let dy = 0; dy < 3; dy++) {
+                for (let dx = 0; dx < 3; dx++) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    if (nx < this.mapWidth && ny < this.mapHeight) {
+                        this.map[ny][nx] = {
+                            type: 'pokecenter',
+                            color: '#ff6b6b',
+                            walkable: false,
+                            encounterRate: 0,
+                            isPokeCenter: true
+                        };
+                    }
+                }
+            }
+
+            // Door (walkable center bottom)
+            if (y + 2 < this.mapHeight) {
+                this.map[y + 2][x + 1] = {
+                    type: 'pokecenter-door',
+                    color: '#ff5252',
+                    walkable: true,
+                    encounterRate: 0,
+                    isPokeCenter: true
                 };
             }
         }
@@ -277,12 +316,13 @@ class Game {
 
                 const encounterRate = targetTile.encounterRate || 0;
                 const hasEncounter = encounterRate > 0 && Math.random() < encounterRate;
+                const isPokeCenter = targetTile.isPokeCenter || false;
 
-                return { moved: true, hasEncounter };
+                return { moved: true, hasEncounter, isPokeCenter };
             }
         }
 
-        return { moved: false, hasEncounter: false };
+        return { moved: false, hasEncounter: false, isPokeCenter: false };
     }
 
     shouldAwardPokeball() {
@@ -309,12 +349,41 @@ class Game {
         this.saveGame();
     }
 
+    seenPokemon(pokemon) {
+        // Add to seen set when encountered
+        if (!this.seenPokemonIds) {
+            this.seenPokemonIds = new Set();
+        }
+        this.seenPokemonIds.add(pokemon.id);
+        this.saveGame();
+    }
+
+    updateCaughtPokemon(pokemon) {
+        // Update stats of caught Pokémon after battle
+        const index = this.caughtPokemonList.findIndex(p => p.caughtAt === pokemon.caughtAt);
+        if (index !== -1) {
+            this.caughtPokemonList[index] = pokemon.toJSON();
+            this.saveGame();
+        }
+    }
+
+    healAllPokemon() {
+        this.caughtPokemonList.forEach(pokemon => {
+            pokemon.currentHP = pokemon.maxHP;
+        });
+        this.saveGame();
+    }
+
     hasCaughtPokemon() {
         return this.caughtPokemonList.length > 0;
     }
 
     getCaughtPokemon(index) {
         return this.caughtPokemonList[index];
+    }
+
+    hasHealthyPokemon() {
+        return this.caughtPokemonList.some(p => p.currentHP > 0);
     }
 
     saveGame() {
@@ -327,6 +396,7 @@ class Game {
             pokeballs: this.pokeballs,
             steps: this.steps,
             caughtPokemonIds: Array.from(this.caughtPokemonIds),
+            seenPokemonIds: Array.from(this.seenPokemonIds || []),
             caughtPokemonList: this.caughtPokemonList
         };
 
@@ -352,6 +422,7 @@ class Game {
                 this.pokeballs = data.pokeballs || 50;
                 this.steps = data.steps || 0;
                 this.caughtPokemonIds = new Set(data.caughtPokemonIds || []);
+                this.seenPokemonIds = new Set(data.seenPokemonIds || []);
                 this.caughtPokemonList = data.caughtPokemonList || [];
 
                 console.log('Game loaded successfully!');

@@ -28,7 +28,7 @@ class Battle {
     calculateDamage(attacker, defender, moveName) {
         const moveData = MOVES_DATA[moveName];
         if (!moveData || moveData.power === 0) {
-            return 0;
+            return { damage: 0, effectiveness: 1 };
         }
 
         // Simplified damage formula inspired by Pokémon
@@ -36,11 +36,17 @@ class Battle {
         const attackRatio = attacker.attack / defender.defense;
         const baseDamage = (levelMultiplier * moveData.power * attackRatio) / 50 + 2;
 
+        // Type effectiveness
+        const effectiveness = getTypeEffectiveness(moveData.type, defender.type);
+
         // Add some randomness (85-100% of base damage)
         const randomFactor = 0.85 + Math.random() * 0.15;
-        const damage = Math.floor(baseDamage * randomFactor);
+        const damage = Math.floor(baseDamage * randomFactor * effectiveness);
 
-        return Math.max(1, damage);
+        return {
+            damage: Math.max(1, damage),
+            effectiveness: effectiveness
+        };
     }
 
     playerAttack(moveName) {
@@ -48,14 +54,15 @@ class Battle {
             return { success: false };
         }
 
-        const damage = this.calculateDamage(this.playerPokemon, this.wildPokemon, moveName);
-        const enemyFainted = this.wildPokemon.takeDamage(damage);
+        const result = this.calculateDamage(this.playerPokemon, this.wildPokemon, moveName);
+        const enemyFainted = this.wildPokemon.takeDamage(result.damage);
 
         this.isPlayerTurn = false;
 
         return {
             success: true,
-            damage,
+            damage: result.damage,
+            effectiveness: result.effectiveness,
             moveName,
             enemyFainted,
             enemyHP: this.wildPokemon.currentHP,
@@ -72,14 +79,15 @@ class Battle {
         const moves = this.wildPokemon.moves;
         const randomMove = moves[Math.floor(Math.random() * moves.length)];
 
-        const damage = this.calculateDamage(this.wildPokemon, this.playerPokemon, randomMove);
-        const playerFainted = this.playerPokemon.takeDamage(damage);
+        const result = this.calculateDamage(this.wildPokemon, this.playerPokemon, randomMove);
+        const playerFainted = this.playerPokemon.takeDamage(result.damage);
 
         this.isPlayerTurn = true;
 
         return {
             success: true,
-            damage,
+            damage: result.damage,
+            effectiveness: result.effectiveness,
             moveName: randomMove,
             playerFainted,
             playerHP: this.playerPokemon.currentHP,

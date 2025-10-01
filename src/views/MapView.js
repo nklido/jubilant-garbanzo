@@ -137,6 +137,22 @@ class MapView {
                 ctx.fillRect(x + 14, y + 12, 5, 5);
                 ctx.fillRect(x + 22, y + 8, 4, 4);
                 break;
+
+            case 'pokecenter':
+            case 'pokecenter-door':
+                // Pokémon Center with Pokéball symbol
+                ctx.fillStyle = '#ff3333';
+                ctx.fillRect(x + 4, y + 4, size - 8, size - 8);
+                // Pokéball
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(x + 16, y + 16, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ff0000';
+                ctx.beginPath();
+                ctx.arc(x + 16, y + 16, 4, 0, Math.PI * 2);
+                ctx.fill();
+                break;
         }
     }
 

@@ -63,6 +63,12 @@ class GameController {
 
             this.uiView.updateStepCounter(this.game.steps);
 
+            // Check for Pokémon Center
+            if (result.isPokeCenter && this.game.hasCaughtPokemon()) {
+                this.game.healAllPokemon();
+                this.uiView.showMessage('Your Pokémon have been healed!');
+            }
+
             // Check for wild Pokémon encounter (already determined by tile's encounterRate)
             if (result.hasEncounter) {
                 this.startBattle();
@@ -78,6 +84,10 @@ class GameController {
         // Create wild pokemon
         const randomPokemonData = POKEMON_DATA[Math.floor(Math.random() * POKEMON_DATA.length)];
         const wildPokemon = Pokemon.createWild(randomPokemonData);
+
+        // Mark as seen in Pokédex
+        this.game.seenPokemon(wildPokemon);
+        this.pokedexView.update(this.game.seenPokemonIds, this.game.caughtPokemonIds);
 
         // Create battle
         this.currentBattle = new Battle(wildPokemon);

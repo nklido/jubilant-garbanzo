@@ -1,11 +1,13 @@
 class Pokemon {
-    constructor(data, level = null) {
+    constructor(data, level = null, exp = 0) {
         this.id = data.id;
         this.name = data.name;
         this.type = data.type;
         this.catchRate = data.catchRate;
         this.image = data.image;
         this.level = level || Math.floor(Math.random() * 10) + 1;
+        this.exp = exp;
+        this.expToNextLevel = this.calculateExpToNextLevel();
         this.caughtAt = null;
 
         // Stats
@@ -19,14 +21,21 @@ class Pokemon {
         this.currentHP = this.maxHP;
     }
 
+    calculateExpToNextLevel() {
+        // Medium Fast growth rate (like most Pokémon)
+        return Math.pow(this.level + 1, 3);
+    }
+
     static createWild(data) {
         return new Pokemon(data);
     }
 
     static createFromCaught(pokemon) {
-        const newPokemon = new Pokemon(pokemon, pokemon.level);
+        const newPokemon = new Pokemon(pokemon, pokemon.level, pokemon.exp || 0);
         newPokemon.caughtAt = pokemon.caughtAt || Date.now();
-        newPokemon.currentHP = newPokemon.maxHP; // Restore to full HP
+        newPokemon.currentHP = pokemon.currentHP || newPokemon.maxHP;
+        newPokemon.attack = pokemon.attack;
+        newPokemon.defense = pokemon.defense;
         return newPokemon;
     }
 
@@ -51,6 +60,31 @@ class Pokemon {
         return this.currentHP <= 0;
     }
 
+    gainExp(amount) {
+        this.exp += amount;
+        const levelsGained = [];
+
+        while (this.exp >= this.expToNextLevel) {
+            this.exp -= this.expToNextLevel;
+            this.levelUp();
+            levelsGained.push(this.level);
+        }
+
+        return levelsGained;
+    }
+
+    levelUp() {
+        this.level++;
+        const oldMaxHP = this.maxHP;
+
+        // Recalculate stats
+        this.maxHP = Math.floor((this.baseHP * 2 * this.level) / 100) + this.level + 10;
+        this.currentHP += (this.maxHP - oldMaxHP); // Heal by the HP gained
+        this.attack = Math.floor(this.attack * 1.05);
+        this.defense = Math.floor(this.defense * 1.05);
+        this.expToNextLevel = this.calculateExpToNextLevel();
+    }
+
     toJSON() {
         return {
             id: this.id,
@@ -59,6 +93,8 @@ class Pokemon {
             catchRate: this.catchRate,
             image: this.image,
             level: this.level,
+            exp: this.exp,
+            expToNextLevel: this.expToNextLevel,
             baseHP: this.baseHP,
             attack: this.attack,
             defense: this.defense,

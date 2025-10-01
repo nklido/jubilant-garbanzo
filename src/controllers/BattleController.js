@@ -29,11 +29,30 @@ class BattleController {
     }
 
     handleFight() {
+        // Filter out fainted Pokémon
+        const healthyPokemon = this.game.caughtPokemonList.filter(p => p.currentHP > 0);
+
+        if (healthyPokemon.length === 0) {
+            this.battleView.setText('All your Pokémon have fainted!');
+            setTimeout(() => {
+                this.setupMainOptions();
+                this.battleView.setText(`What will you do?`);
+            }, 1500);
+            return;
+        }
+
         this.battleView.setText('Choose your Pokémon!');
         this.battleView.setupPokemonSelection(
-            this.game.caughtPokemonList,
+            healthyPokemon,
             {
-                onSelect: (index) => this.selectPokemon(index),
+                onSelect: (index) => {
+                    // Find the actual index in the full list
+                    const pokemon = healthyPokemon[index];
+                    const actualIndex = this.game.caughtPokemonList.findIndex(p =>
+                        p.caughtAt === pokemon.caughtAt
+                    );
+                    this.selectPokemon(actualIndex);
+                },
                 onBack: () => {
                     this.setupMainOptions();
                     this.battleView.setText(`A wild ${this.battle.wildPokemon.name} appeared!`);
@@ -83,18 +102,41 @@ class BattleController {
         // Show damage after attack animation
         setTimeout(() => {
             this.battleView.updateEnemyHP(this.battle.wildPokemon);
-            this.battleView.setText(`It dealt ${result.damage} damage!`);
+
+            // Show effectiveness message
+            let effectivenessMsg = '';
+            if (result.effectiveness > 1) effectivenessMsg = " It's super effective!";
+            else if (result.effectiveness < 1 && result.effectiveness > 0) effectivenessMsg = " It's not very effective...";
+            else if (result.effectiveness === 0) effectivenessMsg = " It doesn't affect the enemy!";
+
+            this.battleView.setText(`It dealt ${result.damage} damage!${effectivenessMsg}`);
 
             setTimeout(() => {
                 if (result.enemyFainted) {
                     this.battleView.setText(`Wild ${this.battle.wildPokemon.name} fainted!`);
 
-                    setTimeout(() => {
-                        this.battleView.setText('You won the battle!');
+                    // Award XP
+                    const expGained = Math.floor(this.battle.wildPokemon.level * 50);
+                    const levelsGained = this.battle.playerPokemon.gainExp(expGained);
 
-                        setTimeout(() => {
-                            this.endBattle();
-                        }, 1500);
+                    setTimeout(() => {
+                        this.battleView.setText(`${this.battle.playerPokemon.name} gained ${expGained} EXP!`);
+
+                        if (levelsGained.length > 0) {
+                            setTimeout(() => {
+                                this.battleView.setText(`${this.battle.playerPokemon.name} grew to level ${this.battle.playerPokemon.level}!`);
+
+                                setTimeout(() => {
+                                    this.game.updateCaughtPokemon(this.battle.playerPokemon);
+                                    this.endBattle();
+                                }, 1500);
+                            }, 1500);
+                        } else {
+                            setTimeout(() => {
+                                this.game.updateCaughtPokemon(this.battle.playerPokemon);
+                                this.endBattle();
+                            }, 1500);
+                        }
                     }, 1500);
                 } else {
                     // Enemy's turn
@@ -126,13 +168,21 @@ class BattleController {
             // Show damage after attack animation
             setTimeout(() => {
                 this.battleView.updatePlayerHP(this.battle.playerPokemon);
-                this.battleView.setText(`It dealt ${result.damage} damage!`);
+
+                // Show effectiveness message
+                let effectivenessMsg = '';
+                if (result.effectiveness > 1) effectivenessMsg = " It's super effective!";
+                else if (result.effectiveness < 1 && result.effectiveness > 0) effectivenessMsg = " It's not very effective...";
+                else if (result.effectiveness === 0) effectivenessMsg = " It doesn't affect your Pokémon!";
+
+                this.battleView.setText(`It dealt ${result.damage} damage!${effectivenessMsg}`);
 
                 setTimeout(() => {
                     if (result.playerFainted) {
                         this.battleView.setText(`${this.battle.playerPokemon.name} fainted!`);
 
                         setTimeout(() => {
+                            this.game.updateCaughtPokemon(this.battle.playerPokemon);
                             this.battleView.setText('You lost the battle!');
 
                             setTimeout(() => {
@@ -141,6 +191,7 @@ class BattleController {
                         }, 1500);
                     } else {
                         // Back to player's turn
+                        this.game.updateCaughtPokemon(this.battle.playerPokemon);
                         this.battleView.setText(`What will ${this.battle.playerPokemon.name} do?`);
                         this.battleView.enableAllButtons();
                     }
