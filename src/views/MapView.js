@@ -61,14 +61,8 @@ class MapView {
                     const screenX = (x - camera.x) * tileSize;
                     const screenY = (y - camera.y) * tileSize;
 
-                    if (this.tilesetLoaded) {
-                        // Draw from tileset
-                        this.drawTileSprite(ctx, tile.type, screenX, screenY, tileSize);
-                    } else {
-                        // Fallback: solid color
-                        ctx.fillStyle = tile.color;
-                        ctx.fillRect(screenX, screenY, tileSize, tileSize);
-                    }
+                    // Use enhanced tile drawing with colors and patterns
+                    this.drawEnhancedTile(ctx, tile.type, screenX, screenY, tileSize);
                 }
             }
         }
@@ -96,22 +90,94 @@ class MapView {
         }
     }
 
-    drawTileSprite(ctx, type, screenX, screenY, destSize) {
-        const coords = this.tileCoords[type] || this.tileCoords['grass'];
-        const srcX = coords[0] * this.tilesetTileSize;
-        const srcY = coords[1] * this.tilesetTileSize;
+    drawEnhancedTile(ctx, type, x, y, size) {
+        // Define colors and patterns for each tile type
+        const tileStyles = {
+            'grass': { base: '#9BC484', accent: '#8AB070' },
+            'tall-grass': { base: '#6B9654', accent: '#5A8043' },
+            'path': { base: '#C4A574', accent: '#A68D5C' },
+            'water': { base: '#5090D0', accent: '#4070B0' },
+            'tree': { base: '#2D5016', accent: '#1F3A0F' },
+            'house': { base: '#B85C4B', accent: '#964A3D' },
+            'pokecenter': { base: '#FF6B6B', accent: '#E05555' },
+            'flower': { base: '#FFB6D9', accent: '#FF8FB6' },
+            'mart': { base: '#5B8FD6', accent: '#4770B0' },
+            'gym': { base: '#FFD700', accent: '#E6BE00' },
+            'door': { base: '#8B6F47', accent: '#6D5636' },
+            'sign': { base: '#8B6F47', accent: '#6D5636' }
+        };
 
-        // Disable image smoothing for pixel-perfect rendering
-        ctx.imageSmoothingEnabled = false;
+        const style = tileStyles[type] || tileStyles['grass'];
 
-        // Draw tile from sprite sheet, scaled to destSize
-        ctx.drawImage(
-            this.tileset,
-            srcX, srcY,                           // Source position in tileset
-            this.tilesetTileSize, this.tilesetTileSize, // Source size
-            screenX, screenY,                     // Destination position
-            destSize, destSize                    // Destination size (scaled)
-        );
+        // Base tile
+        ctx.fillStyle = style.base;
+        ctx.fillRect(x, y, size, size);
+
+        // Add pattern/texture based on type
+        ctx.fillStyle = style.accent;
+
+        switch(type) {
+            case 'grass':
+            case 'tall-grass':
+                // Grass tufts
+                ctx.fillRect(x + 4, y + 4, 6, 2);
+                ctx.fillRect(x + 14, y + 10, 6, 2);
+                ctx.fillRect(x + 22, y + 8, 6, 2);
+                ctx.fillRect(x + 8, y + 20, 6, 2);
+                ctx.fillRect(x + 20, y + 22, 6, 2);
+                break;
+
+            case 'water':
+                // Wave pattern
+                ctx.globalAlpha = 0.3;
+                ctx.fillRect(x + 4, y + 10, 12, 3);
+                ctx.fillRect(x + 18, y + 20, 10, 3);
+                ctx.globalAlpha = 1.0;
+                break;
+
+            case 'path':
+                // Dirt texture
+                ctx.fillRect(x + 5, y + 8, 3, 3);
+                ctx.fillRect(x + 15, y + 15, 4, 4);
+                ctx.fillRect(x + 24, y + 12, 3, 3);
+                ctx.fillRect(x + 10, y + 22, 4, 4);
+                break;
+
+            case 'tree':
+                // Tree texture
+                ctx.fillRect(x + 8, y + 8, 16, 16);
+                ctx.fillStyle = '#1a2a0d';
+                ctx.fillRect(x + 14, y + 20, 4, 8);
+                break;
+
+            case 'pokecenter':
+            case 'mart':
+            case 'gym':
+            case 'house':
+                // Building pattern
+                ctx.fillRect(x + 6, y + 6, 20, 20);
+                // Window
+                ctx.fillStyle = '#87CEEB';
+                ctx.fillRect(x + 10, y + 14, 6, 6);
+                ctx.fillRect(x + 18, y + 14, 6, 6);
+                break;
+
+            case 'flower':
+                // Flower center
+                ctx.beginPath();
+                ctx.arc(x + 16, y + 16, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(x + 16, y + 16, 3, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+        }
+
+        // Border for clarity
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, size, size);
     }
 
     drawTilePattern(ctx, type, x, y, size) {
