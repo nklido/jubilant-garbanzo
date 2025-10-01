@@ -177,6 +177,10 @@ class BattleView {
             moveBtn.addEventListener('click', () => callbacks.onAttack(moveName));
             this.battleOptionsElement.appendChild(moveBtn);
         });
+
+        // Back button to return to main options
+        const backBtn = this.createButton('BACK', callbacks.onBack);
+        this.battleOptionsElement.appendChild(backBtn);
     }
 
     createButton(text, onClick) {

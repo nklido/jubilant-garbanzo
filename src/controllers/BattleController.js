@@ -49,8 +49,18 @@ class BattleController {
         this.battleView.setText(`Go! ${pokemon.name}!`);
 
         this.battleView.setupFightingOptions(this.battle.playerPokemon.moves, {
-            onAttack: (moveName) => this.handleAttack(moveName)
+            onAttack: (moveName) => this.handleAttack(moveName),
+            onBack: () => this.handleBackFromFighting()
         });
+    }
+
+    handleBackFromFighting() {
+        // Return to main battle options
+        this.battle.playerPokemon = null;
+        this.battle.mode = 'wild';
+        this.battleView.resetPlayerDisplay(this.game.pokeballs);
+        this.setupMainOptions();
+        this.battleView.setText(`What will you do?`);
     }
 
     handleAttack(moveName) {
