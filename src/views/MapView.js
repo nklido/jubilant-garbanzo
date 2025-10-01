@@ -70,13 +70,19 @@ class MapView {
     drawTilePattern(ctx, type, x, y, size) {
         switch(type) {
             case 'grass':
-                // Grass tufts
+                // Light grass
+                break;
+
+            case 'tall-grass':
+                // Tall grass tufts (darker, more dense)
                 ctx.fillStyle = '#3d6642';
                 ctx.fillRect(x + 2, y + 2, 4, 4);
                 ctx.fillRect(x + 10, y + 8, 4, 4);
                 ctx.fillRect(x + 20, y + 5, 4, 4);
                 ctx.fillRect(x + 15, y + 15, 4, 4);
                 ctx.fillRect(x + 25, y + 20, 4, 4);
+                ctx.fillRect(x + 8, y + 18, 3, 3);
+                ctx.fillRect(x + 22, y + 12, 3, 3);
                 break;
 
             case 'water':
@@ -139,8 +145,7 @@ class MapView {
                 break;
 
             case 'pokecenter':
-            case 'pokecenter-door':
-                // Pokémon Center with Pokéball symbol
+                // Pokémon Center with Pokéball symbol (red roof)
                 ctx.fillStyle = '#ff3333';
                 ctx.fillRect(x + 4, y + 4, size - 8, size - 8);
                 // Pokéball
@@ -152,6 +157,30 @@ class MapView {
                 ctx.beginPath();
                 ctx.arc(x + 16, y + 16, 4, 0, Math.PI * 2);
                 ctx.fill();
+                break;
+
+            case 'mart':
+                // Poké Mart (blue roof)
+                ctx.fillStyle = '#4169e1';
+                ctx.fillRect(x + 4, y + 4, size - 8, size - 8);
+                // M symbol
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('M', x + 16, y + 16);
+                break;
+
+            case 'gym':
+                // Gym (gold/yellow)
+                ctx.fillStyle = '#ffd700';
+                ctx.fillRect(x + 4, y + 4, size - 8, size - 8);
+                // G symbol
+                ctx.fillStyle = '#8b4513';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('G', x + 16, y + 16);
                 break;
         }
     }

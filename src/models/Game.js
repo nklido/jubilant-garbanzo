@@ -1,13 +1,13 @@
 class Game {
     constructor() {
         this.tileSize = 32;
-        this.mapWidth = 60;
-        this.mapHeight = 60;
+        this.mapWidth = 50;
+        this.mapHeight = 50;
         this.viewportWidth = 15;
         this.viewportHeight = 15;
         this.player = {
-            x: 30,
-            y: 30,
+            x: 22,
+            y: 42,
             sprite: '🧍',
             direction: 'down',
             animationFrame: 0,
@@ -58,29 +58,44 @@ class Game {
             }
         }
 
-        // Generate water bodies (lakes)
-        this.generateLakes(3);
+        // Build fixed map from regions
+        this.buildFixedMap();
+    }
 
-        // Generate paths
-        this.generatePaths();
+    buildFixedMap() {
+        const tileConfig = {
+            0: { type: 'grass', color: '#8b9e7d', walkable: true, encounterRate: 0 },
+            1: { type: 'path', color: '#d4c5a9', walkable: true, encounterRate: 0 },
+            2: { type: 'water', color: '#4a90e2', walkable: false, encounterRate: 0 },
+            3: { type: 'tree', color: '#2d5016', walkable: false, encounterRate: 0 },
+            4: { type: 'house', color: '#8B4513', walkable: false, encounterRate: 0 },
+            5: { type: 'pokecenter', color: '#ff6b6b', walkable: true, encounterRate: 0, isPokeCenter: true },
+            6: { type: 'flower', color: '#ffb6c1', walkable: true, encounterRate: 0 },
+            7: { type: 'tall-grass', color: '#4a7c4e', walkable: true, encounterRate: 0.15 },
+            8: { type: 'mart', color: '#4169e1', walkable: false, encounterRate: 0 },
+            9: { type: 'gym', color: '#ffd700', walkable: false, encounterRate: 0 },
+            10: { type: 'sign', color: '#654321', walkable: false, encounterRate: 0 }
+        };
 
-        // Generate houses
-        this.generateHouses(5);
+        // Place each region
+        if (typeof FIXED_MAP !== 'undefined') {
+            FIXED_MAP.regions.forEach(region => {
+                for (let y = 0; y < region.height; y++) {
+                    for (let x = 0; x < region.width; x++) {
+                        const mapX = region.x + x;
+                        const mapY = region.y + y;
 
-        // Generate Pokémon Centers (special houses)
-        this.generatePokemonCenters(3);
-
-        // Generate grass patches
-        this.generateGrass();
-
-        // Generate trees
-        this.generateTrees();
-
-        // Generate flowers
-        this.generateFlowers();
-
-        // Ensure player starting position is walkable ground
-        this.clearAreaAround(this.player.x, this.player.y, 2);
+                        if (mapX >= 0 && mapX < this.mapWidth && mapY >= 0 && mapY < this.mapHeight) {
+                            const tileType = region.layout[y][x];
+                            const config = tileConfig[tileType];
+                            if (config) {
+                                this.map[mapY][mapX] = { ...config };
+                            }
+                        }
+                    }
+                }
+            });
+        }
     }
 
     generateLakes(count) {

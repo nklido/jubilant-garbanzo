@@ -90,6 +90,8 @@ class BattleView {
     }
 
     showPlayerPokemon(pokemon, pokeballs) {
+        const expPercent = (pokemon.exp / pokemon.expToNextLevel) * 100;
+
         this.playerPokemonElement.innerHTML = `
             <div id="player-sprite-container">
                 <img src="${pokemon.image}" alt="${pokemon.name}"
@@ -103,6 +105,10 @@ class BattleView {
                         <div class="hp-bar" id="player-hp-bar" style="width: 100%"></div>
                     </div>
                     <div class="hp-text" id="player-hp-text">${pokemon.currentHP}/${pokemon.maxHP}</div>
+                    <div class="exp-bar-container">
+                        <div class="exp-bar" id="player-exp-bar" style="width: ${expPercent}%"></div>
+                    </div>
+                    <div class="exp-text">${pokemon.exp}/${pokemon.expToNextLevel} EXP</div>
                 </div>
             </div>
         `;
