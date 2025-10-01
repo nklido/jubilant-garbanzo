@@ -13,8 +13,10 @@ class Battle {
     }
 
     attemptCatch() {
-        const catchChance = this.wildPokemon.catchRate;
-        const caught = Math.random() < catchChance;
+        // Catch rate influenced by HP
+        const hpFactor = (this.wildPokemon.maxHP - this.wildPokemon.currentHP) / this.wildPokemon.maxHP;
+        const adjustedCatchRate = this.wildPokemon.catchRate * (1 + hpFactor * 0.5);
+        const caught = Math.random() < adjustedCatchRate;
 
         if (caught) {
             this.wildPokemon.markAsCaught();
@@ -23,24 +25,66 @@ class Battle {
         return caught;
     }
 
-    playerAttack() {
+    calculateDamage(attacker, defender, moveName) {
+        const moveData = MOVES_DATA[moveName];
+        if (!moveData || moveData.power === 0) {
+            return 0;
+        }
+
+        // Simplified damage formula inspired by Pokémon
+        const levelMultiplier = (2 * attacker.level) / 5 + 2;
+        const attackRatio = attacker.attack / defender.defense;
+        const baseDamage = (levelMultiplier * moveData.power * attackRatio) / 50 + 2;
+
+        // Add some randomness (85-100% of base damage)
+        const randomFactor = 0.85 + Math.random() * 0.15;
+        const damage = Math.floor(baseDamage * randomFactor);
+
+        return Math.max(1, damage);
+    }
+
+    playerAttack(moveName) {
         if (!this.isPlayerTurn || !this.playerPokemon) {
             return { success: false };
         }
 
+        const damage = this.calculateDamage(this.playerPokemon, this.wildPokemon, moveName);
+        const enemyFainted = this.wildPokemon.takeDamage(damage);
+
         this.isPlayerTurn = false;
-        // Simplified: enemy always faints
-        return { success: true, enemyFainted: true };
+
+        return {
+            success: true,
+            damage,
+            moveName,
+            enemyFainted,
+            enemyHP: this.wildPokemon.currentHP,
+            enemyMaxHP: this.wildPokemon.maxHP
+        };
     }
 
     enemyAttack() {
-        if (!this.playerPokemon) {
+        if (!this.playerPokemon || this.isPlayerTurn) {
             return { success: false };
         }
 
-        // Simplified: player pokemon always faints
+        // Enemy picks a random move
+        const moves = this.wildPokemon.moves;
+        const randomMove = moves[Math.floor(Math.random() * moves.length)];
+
+        const damage = this.calculateDamage(this.wildPokemon, this.playerPokemon, randomMove);
+        const playerFainted = this.playerPokemon.takeDamage(damage);
+
         this.isPlayerTurn = true;
-        return { success: true, playerFainted: true };
+
+        return {
+            success: true,
+            damage,
+            moveName: randomMove,
+            playerFainted,
+            playerHP: this.playerPokemon.currentHP,
+            playerMaxHP: this.playerPokemon.maxHP
+        };
     }
 
     canFight() {

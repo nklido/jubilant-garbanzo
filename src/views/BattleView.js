@@ -8,14 +8,38 @@ class BattleView {
         this.battleTextElement = document.getElementById('battle-text');
         this.battleOptionsElement = document.getElementById('battle-options');
         this.pokeballContainerElement = document.getElementById('pokeball-container');
+
+        // Battle music
+        // NOTE: To add your own battle music, download a Pokemon battle theme MP3
+        // and place it in an 'audio' folder, then uncomment and update the path below
+        this.battleMusic = new Audio();
+        // this.battleMusic.src = 'audio/battle-theme.mp3';
+        this.battleMusic.loop = true;
+        this.battleMusic.volume = 0.3;
     }
 
     show() {
         this.battleViewElement.classList.remove('hidden');
+        this.playMusic();
     }
 
     hide() {
         this.battleViewElement.classList.add('hidden');
+        this.stopMusic();
+    }
+
+    playMusic() {
+        // Only play if a valid source is set
+        if (this.battleMusic.src) {
+            this.battleMusic.play().catch(err => {
+                console.log('Battle music autoplay prevented:', err);
+            });
+        }
+    }
+
+    stopMusic() {
+        this.battleMusic.pause();
+        this.battleMusic.currentTime = 0;
     }
 
     showWildPokemon(pokemon) {
@@ -30,7 +54,24 @@ class BattleView {
         this.enemySpriteElement.appendChild(pokemonImg);
 
         this.enemyNameElement.textContent = pokemon.name;
-        this.enemyLevelElement.textContent = `Lv. ${pokemon.level}`;
+        this.enemyLevelElement.innerHTML = `
+            Lv. ${pokemon.level}
+            <div class="hp-bar-container">
+                <div class="hp-bar" id="enemy-hp-bar" style="width: 100%"></div>
+            </div>
+            <div class="hp-text" id="enemy-hp-text">${pokemon.currentHP}/${pokemon.maxHP}</div>
+        `;
+    }
+
+    updateEnemyHP(pokemon) {
+        const hpBar = document.getElementById('enemy-hp-bar');
+        const hpText = document.getElementById('enemy-hp-text');
+        if (hpBar && hpText) {
+            const hpPercent = pokemon.getHPPercentage();
+            hpBar.style.width = `${hpPercent}%`;
+            hpBar.className = 'hp-bar ' + this.getHPBarColor(hpPercent);
+            hpText.textContent = `${pokemon.currentHP}/${pokemon.maxHP}`;
+        }
     }
 
     showPlayerPokemon(pokemon, pokeballs) {
@@ -42,10 +83,31 @@ class BattleView {
             <div id="player-info">
                 <div style="background: white; padding: 10px 20px; border: 3px solid #333; border-radius: 10px;">
                     <div style="font-weight: bold; color: #333;">${pokemon.name}</div>
-                    <div style="font-size: 14px; color: #666;">Lv. ${pokemon.level}</div>
+                    <div style="font-size: 14px; color: #666; margin-bottom: 5px;">Lv. ${pokemon.level}</div>
+                    <div class="hp-bar-container">
+                        <div class="hp-bar" id="player-hp-bar" style="width: 100%"></div>
+                    </div>
+                    <div class="hp-text" id="player-hp-text">${pokemon.currentHP}/${pokemon.maxHP}</div>
                 </div>
             </div>
         `;
+    }
+
+    updatePlayerHP(pokemon) {
+        const hpBar = document.getElementById('player-hp-bar');
+        const hpText = document.getElementById('player-hp-text');
+        if (hpBar && hpText) {
+            const hpPercent = pokemon.getHPPercentage();
+            hpBar.style.width = `${hpPercent}%`;
+            hpBar.className = 'hp-bar ' + this.getHPBarColor(hpPercent);
+            hpText.textContent = `${pokemon.currentHP}/${pokemon.maxHP}`;
+        }
+    }
+
+    getHPBarColor(percentage) {
+        if (percentage > 50) return 'hp-green';
+        if (percentage > 20) return 'hp-yellow';
+        return 'hp-red';
     }
 
     resetPlayerDisplay(pokeballs) {
@@ -99,11 +161,22 @@ class BattleView {
         this.battleOptionsElement.appendChild(backBtn);
     }
 
-    setupFightingOptions(callbacks) {
+    setupFightingOptions(moves, callbacks) {
         this.battleOptionsElement.innerHTML = '';
 
-        const attackBtn = this.createButton('ATTACK', callbacks.onAttack);
-        this.battleOptionsElement.appendChild(attackBtn);
+        // Show all available moves
+        moves.forEach(moveName => {
+            const moveBtn = document.createElement('button');
+            moveBtn.className = 'battle-btn move-btn';
+            const moveData = MOVES_DATA[moveName];
+            moveBtn.innerHTML = `
+                <span class="move-name">${moveName}</span>
+                <span class="move-type ${moveData.type.toLowerCase()}">${moveData.type}</span>
+                <span class="move-power">PWR: ${moveData.power}</span>
+            `;
+            moveBtn.addEventListener('click', () => callbacks.onAttack(moveName));
+            this.battleOptionsElement.appendChild(moveBtn);
+        });
     }
 
     createButton(text, onClick) {

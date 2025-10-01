@@ -8,7 +8,10 @@ class Game {
         this.player = {
             x: 30,
             y: 30,
-            sprite: '🧍'
+            sprite: '🧍',
+            direction: 'down',
+            animationFrame: 0,
+            isMoving: false
         };
         this.camera = {
             x: 0,
@@ -225,6 +228,9 @@ class Game {
         let newX = this.player.x;
         let newY = this.player.y;
 
+        // Update player direction
+        this.player.direction = direction;
+
         switch(direction) {
             case 'up':
                 newY--;
@@ -248,6 +254,16 @@ class Game {
                 this.player.x = newX;
                 this.player.y = newY;
                 this.steps++;
+
+                // Trigger walking animation
+                this.player.isMoving = true;
+                this.player.animationFrame = (this.player.animationFrame + 1) % 4;
+
+                // Reset moving state after a short delay
+                setTimeout(() => {
+                    this.player.isMoving = false;
+                }, 150);
+
                 this.updateCamera();
 
                 const encounterRate = targetTile.encounterRate || 0;

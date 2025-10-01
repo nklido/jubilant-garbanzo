@@ -3,6 +3,15 @@ class MapView {
         this.canvas = document.getElementById(canvasId);
         this.ctx = this.canvas.getContext('2d');
         this.mapViewElement = document.getElementById('map-view');
+
+        // Load player sprite (Red from FireRed)
+        this.playerSprite = new Image();
+        this.playerSprite.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/trainers/1.png';
+        this.playerSpriteLoaded = false;
+
+        this.playerSprite.onload = () => {
+            this.playerSpriteLoaded = true;
+        };
     }
 
     render(game) {
@@ -36,13 +45,26 @@ class MapView {
         }
 
         // Draw player (relative to camera)
-        const playerScreenX = (game.player.x - camera.x) * tileSize + tileSize / 2;
-        const playerScreenY = (game.player.y - camera.y) * tileSize + tileSize / 2;
+        let playerScreenX = (game.player.x - camera.x) * tileSize;
+        let playerScreenY = (game.player.y - camera.y) * tileSize;
 
-        ctx.font = '24px Arial';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(game.player.sprite, playerScreenX, playerScreenY);
+        // Apply walking animation (bobbing effect)
+        if (game.player.isMoving) {
+            const bobOffset = game.player.animationFrame % 2 === 0 ? -2 : 2;
+            playerScreenY += bobOffset;
+        }
+
+        if (this.playerSpriteLoaded) {
+            // Draw the sprite scaled to fit the tile
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(this.playerSprite, playerScreenX, playerScreenY, tileSize, tileSize);
+        } else {
+            // Fallback to emoji while loading
+            ctx.font = '24px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(game.player.sprite, playerScreenX + tileSize / 2, playerScreenY + tileSize / 2);
+        }
     }
 
     drawTilePattern(ctx, type, x, y, size) {

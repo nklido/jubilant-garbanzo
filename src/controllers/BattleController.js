@@ -45,32 +45,78 @@ class BattleController {
     selectPokemon(index) {
         const pokemon = this.game.getCaughtPokemon(index);
         this.battle.setPlayerPokemon(pokemon);
-        this.battleView.showPlayerPokemon(pokemon, this.game.pokeballs);
+        this.battleView.showPlayerPokemon(this.battle.playerPokemon, this.game.pokeballs);
         this.battleView.setText(`Go! ${pokemon.name}!`);
 
-        this.battleView.setupFightingOptions({
-            onAttack: () => this.handleAttack()
+        this.battleView.setupFightingOptions(this.battle.playerPokemon.moves, {
+            onAttack: (moveName) => this.handleAttack(moveName)
         });
     }
 
-    handleAttack() {
+    handleAttack(moveName) {
         this.battleView.disableAllButtons();
-        const result = this.battle.playerAttack();
+        const result = this.battle.playerAttack(moveName);
 
         if (!result.success) return;
 
-        this.battleView.setText(`${this.battle.playerPokemon.name} attacks!`);
+        this.battleView.setText(`${this.battle.playerPokemon.name} used ${result.moveName}!`);
 
+        // Animate damage
         setTimeout(() => {
-            this.battleView.setText(`Wild ${this.battle.wildPokemon.name} fainted!`);
+            this.battleView.updateEnemyHP(this.battle.wildPokemon);
+            this.battleView.setText(`It dealt ${result.damage} damage!`);
 
             setTimeout(() => {
-                this.battleView.setText('You won the battle!');
+                if (result.enemyFainted) {
+                    this.battleView.setText(`Wild ${this.battle.wildPokemon.name} fainted!`);
+
+                    setTimeout(() => {
+                        this.battleView.setText('You won the battle!');
+
+                        setTimeout(() => {
+                            this.endBattle();
+                        }, 1500);
+                    }, 1500);
+                } else {
+                    // Enemy's turn
+                    this.handleEnemyTurn();
+                }
+            }, 1500);
+        }, 800);
+    }
+
+    handleEnemyTurn() {
+        this.battleView.setText(`Wild ${this.battle.wildPokemon.name}'s turn...`);
+
+        setTimeout(() => {
+            const result = this.battle.enemyAttack();
+
+            if (!result.success) return;
+
+            this.battleView.setText(`Wild ${this.battle.wildPokemon.name} used ${result.moveName}!`);
+
+            setTimeout(() => {
+                this.battleView.updatePlayerHP(this.battle.playerPokemon);
+                this.battleView.setText(`It dealt ${result.damage} damage!`);
 
                 setTimeout(() => {
-                    this.endBattle();
+                    if (result.playerFainted) {
+                        this.battleView.setText(`${this.battle.playerPokemon.name} fainted!`);
+
+                        setTimeout(() => {
+                            this.battleView.setText('You lost the battle!');
+
+                            setTimeout(() => {
+                                this.endBattle();
+                            }, 1500);
+                        }, 1500);
+                    } else {
+                        // Back to player's turn
+                        this.battleView.setText(`What will ${this.battle.playerPokemon.name} do?`);
+                        this.battleView.enableAllButtons();
+                    }
                 }, 1500);
-            }, 1500);
+            }, 800);
         }, 1000);
     }
 
