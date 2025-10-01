@@ -9,13 +9,28 @@ class BattleView {
         this.battleOptionsElement = document.getElementById('battle-options');
         this.pokeballContainerElement = document.getElementById('pokeball-container');
 
-        // Battle music
-        // NOTE: To add your own battle music, download a Pokemon battle theme MP3
-        // and place it in an 'audio' folder, then uncomment and update the path below
-        this.battleMusic = new Audio();
-        // this.battleMusic.src = 'audio/battle-theme.mp3';
-        this.battleMusic.loop = true;
+        // Battle music with intro/loop handling
+        this.battleMusic = new Audio('audio/battle-theme.mp3');
         this.battleMusic.volume = 0.3;
+        this.introPlayed = false;
+
+        // Pokemon battle music has an intro, then loops from a specific point
+        // The intro is approximately the first 5 seconds, then it loops
+        this.musicLoopStart = 5.2; // Loop starts at ~5.2 seconds
+
+        this.battleMusic.addEventListener('timeupdate', () => {
+            // After intro plays once, loop from the loop point
+            if (this.introPlayed && this.battleMusic.currentTime >= this.battleMusic.duration - 0.1) {
+                this.battleMusic.currentTime = this.musicLoopStart;
+                this.battleMusic.play();
+            }
+        });
+
+        this.battleMusic.addEventListener('ended', () => {
+            this.introPlayed = true;
+            this.battleMusic.currentTime = this.musicLoopStart;
+            this.battleMusic.play();
+        });
     }
 
     show() {
@@ -29,17 +44,17 @@ class BattleView {
     }
 
     playMusic() {
-        // Only play if a valid source is set
-        if (this.battleMusic.src) {
-            this.battleMusic.play().catch(err => {
-                console.log('Battle music autoplay prevented:', err);
-            });
-        }
+        this.introPlayed = false;
+        this.battleMusic.currentTime = 0;
+        this.battleMusic.play().catch(err => {
+            console.log('Battle music autoplay prevented:', err);
+        });
     }
 
     stopMusic() {
         this.battleMusic.pause();
         this.battleMusic.currentTime = 0;
+        this.introPlayed = false;
     }
 
     showWildPokemon(pokemon) {
