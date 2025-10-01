@@ -22,6 +22,10 @@ class Game {
         this.steps = 0;
         this.caughtPokemonIds = new Set();
         this.caughtPokemonList = [];
+
+        // Load saved game if exists
+        this.loadGame();
+
         this.updateCamera();
     }
 
@@ -266,6 +270,11 @@ class Game {
 
                 this.updateCamera();
 
+                // Save game every 10 steps
+                if (this.steps % 10 === 0) {
+                    this.saveGame();
+                }
+
                 const encounterRate = targetTile.encounterRate || 0;
                 const hasEncounter = encounterRate > 0 && Math.random() < encounterRate;
 
@@ -282,11 +291,13 @@ class Game {
 
     awardPokeball() {
         this.pokeballs++;
+        this.saveGame();
     }
 
     usePokeball() {
         if (this.pokeballs > 0) {
             this.pokeballs--;
+            this.saveGame();
             return true;
         }
         return false;
@@ -295,6 +306,7 @@ class Game {
     catchPokemon(pokemon) {
         this.caughtPokemonIds.add(pokemon.id);
         this.caughtPokemonList.push(pokemon.toJSON());
+        this.saveGame();
     }
 
     hasCaughtPokemon() {
@@ -303,5 +315,54 @@ class Game {
 
     getCaughtPokemon(index) {
         return this.caughtPokemonList[index];
+    }
+
+    saveGame() {
+        const saveData = {
+            player: {
+                x: this.player.x,
+                y: this.player.y,
+                direction: this.player.direction
+            },
+            pokeballs: this.pokeballs,
+            steps: this.steps,
+            caughtPokemonIds: Array.from(this.caughtPokemonIds),
+            caughtPokemonList: this.caughtPokemonList
+        };
+
+        try {
+            localStorage.setItem('pokemonFireRedSave', JSON.stringify(saveData));
+        } catch (error) {
+            console.error('Failed to save game:', error);
+        }
+    }
+
+    loadGame() {
+        try {
+            const saveData = localStorage.getItem('pokemonFireRedSave');
+            if (saveData) {
+                const data = JSON.parse(saveData);
+
+                // Restore player position and state
+                this.player.x = data.player.x || 30;
+                this.player.y = data.player.y || 30;
+                this.player.direction = data.player.direction || 'down';
+
+                // Restore game state
+                this.pokeballs = data.pokeballs || 50;
+                this.steps = data.steps || 0;
+                this.caughtPokemonIds = new Set(data.caughtPokemonIds || []);
+                this.caughtPokemonList = data.caughtPokemonList || [];
+
+                console.log('Game loaded successfully!');
+            }
+        } catch (error) {
+            console.error('Failed to load game:', error);
+        }
+    }
+
+    resetSave() {
+        localStorage.removeItem('pokemonFireRedSave');
+        console.log('Save file deleted.');
     }
 }

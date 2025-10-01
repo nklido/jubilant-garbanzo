@@ -1,6 +1,25 @@
 class PokedexView {
     constructor() {
+        this.pokedexElement = document.getElementById('pokedex');
         this.pokedexListElement = document.getElementById('pokedex-list');
+        this.toggleBtn = document.getElementById('pokedex-toggle');
+
+        // Load collapsed state from localStorage
+        const isCollapsed = localStorage.getItem('pokedexCollapsed') === 'true';
+        if (isCollapsed) {
+            this.pokedexElement.classList.add('collapsed');
+        }
+
+        // Setup toggle button
+        this.toggleBtn.addEventListener('click', () => {
+            this.toggleCollapse();
+        });
+    }
+
+    toggleCollapse() {
+        this.pokedexElement.classList.toggle('collapsed');
+        const isCollapsed = this.pokedexElement.classList.contains('collapsed');
+        localStorage.setItem('pokedexCollapsed', isCollapsed);
     }
 
     update(caughtPokemonIds) {
