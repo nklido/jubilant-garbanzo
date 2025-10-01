@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokémon FireRed Clone</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <div id="game-screen">
+            <!-- Map View -->
+            <div id="map-view">
+                <canvas id="game-canvas" width="480" height="480"></canvas>
+            </div>
+
+            <!-- Battle View -->
+            <div id="battle-view" class="hidden">
+                <div id="battle-screen">
+                    <div id="enemy-pokemon">
+                        <div id="enemy-sprite" class="pokemon-sprite-container"></div>
+                        <div id="enemy-info">
+                            <div id="enemy-name"></div>
+                            <div id="enemy-level"></div>
+                        </div>
+                    </div>
+
+                    <div id="player-pokemon">
+                        <div id="player-info">
+                            <div id="player-pokeballs"></div>
+                        </div>
+                    </div>
+
+                    <!-- Pokeball animation -->
+                    <div id="pokeball-container" class="hidden">
+                        <div class="pokeball">
+                            <div class="pokeball-top"></div>
+                            <div class="pokeball-middle"></div>
+                            <div class="pokeball-bottom"></div>
+                            <div class="pokeball-button"></div>
+                        </div>
+                    </div>
+
+                    <div id="battle-menu">
+                        <div id="battle-text"></div>
+                        <div id="battle-options">
+                            <button id="catch-btn" class="battle-btn">CATCH</button>
+                            <button id="flee-btn" class="battle-btn">FLEE</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pokédex -->
+        <div id="pokedex">
+            <h2>Pokédex</h2>
+            <div id="pokedex-list"></div>
+        </div>
+
+        <!-- Controls Info -->
+        <div id="controls">
+            <div id="step-counter">Steps: 0</div>
+            <p>Use Arrow Keys to Move</p>
+            <p>Walk into grass to encounter Pokémon!</p>
+            <p>Get 1 Pokéball every 100 steps!</p>
+        </div>
+    </div>
+
+    <!-- Message Display -->
+    <div id="message-display" class="message-popup"></div>
+
+    <!-- Load scripts in order: Data -> Models -> Views -> Controllers -> Main -->
+    <script src="src/data/pokemonData.js"></script>
+    <script src="src/models/Pokemon.js"></script>
+    <script src="src/models/Game.js"></script>
+    <script src="src/models/Battle.js"></script>
+    <script src="src/views/MapView.js"></script>
+    <script src="src/views/BattleView.js"></script>
+    <script src="src/views/PokedexView.js"></script>
+    <script src="src/views/UIView.js"></script>
+    <script src="src/controllers/BattleController.js"></script>
+    <script src="src/controllers/GameController.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
