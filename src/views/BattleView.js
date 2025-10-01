@@ -262,4 +262,76 @@ class BattleView {
             this.enemySpriteElement.classList.remove('shaking');
         }, 800);
     }
+
+    // Attack animations
+    animatePlayerAttack(moveType) {
+        const playerSprite = document.getElementById('player-sprite-container');
+        if (playerSprite) {
+            playerSprite.classList.add('attacking');
+            setTimeout(() => {
+                playerSprite.classList.remove('attacking');
+            }, 500);
+        }
+
+        // Show attack effect on enemy
+        this.showAttackEffect(this.enemySpriteElement, moveType);
+    }
+
+    animateEnemyAttack(moveType) {
+        // Enemy sprite flash
+        this.enemySpriteElement.classList.add('attacking');
+        setTimeout(() => {
+            this.enemySpriteElement.classList.remove('attacking');
+        }, 500);
+
+        // Show attack effect on player
+        const playerSprite = document.getElementById('player-sprite-container');
+        if (playerSprite) {
+            this.showAttackEffect(playerSprite, moveType);
+        }
+    }
+
+    showAttackEffect(targetElement, moveType) {
+        // Create attack effect overlay
+        const effect = document.createElement('div');
+        effect.className = 'attack-effect';
+
+        // Different effects based on move type
+        const typeColors = {
+            'Fire': '#ff6347',
+            'Water': '#4a90e2',
+            'Grass': '#78c850',
+            'Electric': '#ffd700',
+            'Normal': '#a8a878',
+            'Fighting': '#c03028',
+            'Flying': '#a890f0',
+            'Poison': '#a040a0',
+            'Ground': '#e0c068',
+            'Rock': '#b8a038',
+            'Bug': '#a8b820',
+            'Ghost': '#705898',
+            'Steel': '#b8b8d0',
+            'Psychic': '#f85888',
+            'Ice': '#98d8d8',
+            'Dragon': '#7038f8',
+            'Dark': '#705848',
+            'Fairy': '#ee99ac'
+        };
+
+        const color = typeColors[moveType] || '#ffffff';
+        effect.style.background = `radial-gradient(circle, ${color}88, transparent)`;
+
+        targetElement.style.position = 'relative';
+        targetElement.appendChild(effect);
+
+        // Flash effect
+        targetElement.classList.add('hit-flash');
+
+        setTimeout(() => {
+            targetElement.classList.remove('hit-flash');
+            if (effect.parentNode) {
+                effect.remove();
+            }
+        }, 600);
+    }
 }

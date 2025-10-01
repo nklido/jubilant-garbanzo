@@ -71,7 +71,16 @@ class BattleController {
 
         this.battleView.setText(`${this.battle.playerPokemon.name} used ${result.moveName}!`);
 
-        // Animate damage
+        // Get move type for animation
+        const moveData = MOVES_DATA[moveName];
+        const moveType = moveData ? moveData.type : 'Normal';
+
+        // Animate player attack
+        setTimeout(() => {
+            this.battleView.animatePlayerAttack(moveType);
+        }, 300);
+
+        // Show damage after attack animation
         setTimeout(() => {
             this.battleView.updateEnemyHP(this.battle.wildPokemon);
             this.battleView.setText(`It dealt ${result.damage} damage!`);
@@ -92,7 +101,7 @@ class BattleController {
                     this.handleEnemyTurn();
                 }
             }, 1500);
-        }, 800);
+        }, 1200);
     }
 
     handleEnemyTurn() {
@@ -105,6 +114,16 @@ class BattleController {
 
             this.battleView.setText(`Wild ${this.battle.wildPokemon.name} used ${result.moveName}!`);
 
+            // Get move type for animation
+            const moveData = MOVES_DATA[result.moveName];
+            const moveType = moveData ? moveData.type : 'Normal';
+
+            // Animate enemy attack
+            setTimeout(() => {
+                this.battleView.animateEnemyAttack(moveType);
+            }, 300);
+
+            // Show damage after attack animation
             setTimeout(() => {
                 this.battleView.updatePlayerHP(this.battle.playerPokemon);
                 this.battleView.setText(`It dealt ${result.damage} damage!`);
@@ -126,7 +145,7 @@ class BattleController {
                         this.battleView.enableAllButtons();
                     }
                 }, 1500);
-            }, 800);
+            }, 1200);
         }, 1000);
     }
 
