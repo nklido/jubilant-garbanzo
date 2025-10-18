@@ -76,11 +76,30 @@ class BattleView {
         // Clear and create enemy sprite
         this.enemySpriteElement.innerHTML = '';
         const pokemonImg = document.createElement('img');
-        pokemonImg.src = pokemon.image;
         pokemonImg.alt = pokemon.name;
         pokemonImg.style.width = '120px';
         pokemonImg.style.height = '120px';
         pokemonImg.style.imageRendering = 'pixelated';
+        pokemonImg.decoding = 'async';
+        pokemonImg.loading = 'eager';
+        const setSpriteSource = () => {
+            pokemonImg.src = pokemon.image;
+        };
+
+        if (window.spritePreloader) {
+            if (window.spritePreloader.isLoaded(pokemon.image)) {
+                setSpriteSource();
+            } else {
+                window.spritePreloader.ensure(pokemon.image).then(() => {
+                    if (pokemonImg.isConnected) {
+                        setSpriteSource();
+                    }
+                });
+            }
+        } else {
+            setSpriteSource();
+        }
+
         this.enemySpriteElement.appendChild(pokemonImg);
 
         this.enemyNameElement.textContent = pokemon.name;
@@ -109,8 +128,8 @@ class BattleView {
 
         this.playerPokemonElement.innerHTML = `
             <div id="player-sprite-container">
-                <img src="${pokemon.image}" alt="${pokemon.name}"
-                    style="width: 100px; height: 100px; image-rendering: pixelated; transform: scaleX(-1);">
+                <img data-sprite-src="${pokemon.image}" alt="${pokemon.name}"
+                    style="width: 100px; height: 100px; image-rendering: pixelated; transform: scaleX(-1);" decoding="async" loading="eager">
             </div>
             <div id="player-info">
                 <div style="background: white; padding: 10px 20px; border: 3px solid #333; border-radius: 10px;">
@@ -127,6 +146,27 @@ class BattleView {
                 </div>
             </div>
         `;
+
+        const playerSprite = this.playerPokemonElement.querySelector('#player-sprite-container img');
+        if (playerSprite) {
+            const setSpriteSource = () => {
+                playerSprite.src = playerSprite.dataset.spriteSrc;
+            };
+
+            if (window.spritePreloader) {
+                if (window.spritePreloader.isLoaded(playerSprite.dataset.spriteSrc)) {
+                    setSpriteSource();
+                } else {
+                    window.spritePreloader.ensure(playerSprite.dataset.spriteSrc).then(() => {
+                        if (playerSprite.isConnected) {
+                            setSpriteSource();
+                        }
+                    });
+                }
+            } else {
+                setSpriteSource();
+            }
+        }
     }
 
     updatePlayerHP(pokemon) {

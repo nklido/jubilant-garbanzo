@@ -18,6 +18,9 @@ class GameController {
 
     init() {
         this.game.generateMap();
+        if (window.spritePreloader && typeof window.spritePreloader.preloadAll === 'function') {
+            window.spritePreloader.preloadAll(POKEMON_DATA);
+        }
         this.setupEventListeners();
         this.pokedexView.update(this.game.seenPokemonIds, this.game.caughtPokemonIds);
         this.uiView.updateStepCounter(this.game.steps, this.game.money);
