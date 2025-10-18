@@ -8,6 +8,8 @@ class BattleView {
         this.battleTextElement = document.getElementById('battle-text');
         this.battleOptionsElement = document.getElementById('battle-options');
         this.pokeballContainerElement = document.getElementById('pokeball-container');
+        this.trainerSpriteContainer = document.getElementById('trainer-sprite-container');
+        this.trainerSpriteElement = document.getElementById('trainer-sprite');
 
         // Battle music with intro/loop handling
         this.battleMusic = new Audio('audio/battle-theme.mp3');
@@ -55,6 +57,19 @@ class BattleView {
         this.battleMusic.pause();
         this.battleMusic.currentTime = 0;
         this.introPlayed = false;
+    }
+
+    showTrainerSprite(trainerSprite) {
+        if (this.trainerSpriteContainer && this.trainerSpriteElement) {
+            this.trainerSpriteElement.src = trainerSprite;
+            this.trainerSpriteContainer.classList.remove('hidden');
+        }
+    }
+
+    hideTrainerSprite() {
+        if (this.trainerSpriteContainer) {
+            this.trainerSpriteContainer.classList.add('hidden');
+        }
     }
 
     showWildPokemon(pokemon) {
@@ -160,6 +175,14 @@ class BattleView {
         // FLEE button
         const fleeBtn = this.createButton('FLEE', callbacks.onFlee);
         this.battleOptionsElement.appendChild(fleeBtn);
+    }
+
+    setupTrainerOptions(callbacks) {
+        this.battleOptionsElement.innerHTML = '';
+
+        // Only FIGHT button for trainer battles
+        const fightBtn = this.createButton('FIGHT', callbacks.onFight);
+        this.battleOptionsElement.appendChild(fightBtn);
     }
 
     setupPokemonSelection(pokemonList, callbacks) {

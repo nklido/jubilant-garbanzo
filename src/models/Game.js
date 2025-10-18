@@ -20,9 +20,23 @@ class Game {
         this.map = [];
         this.pokeballs = 50;
         this.steps = 0;
+        this.money = 3000; // Starting money
         this.caughtPokemonIds = new Set();
         this.seenPokemonIds = new Set();
         this.caughtPokemonList = [];
+
+        // Inventory system
+        this.inventory = {
+            'Potion': 5,
+            'Super Potion': 0,
+            'Hyper Potion': 0,
+            'Revive': 0,
+            'Rare Candy': 0
+        };
+
+        // Trainer tracking
+        this.defeatedTrainerIds = new Set();
+        this.trainers = [];
 
         // Load saved game if exists
         this.loadGame();
@@ -93,6 +107,20 @@ class Game {
                             }
                         }
                     }
+                }
+
+                // Place trainers from this region
+                if (region.trainers && typeof TRAINERS_DATA !== 'undefined') {
+                    region.trainers.forEach(trainerPos => {
+                        const trainerData = TRAINERS_DATA.find(t => t.id === trainerPos.trainerId);
+                        if (trainerData) {
+                            this.trainers.push({
+                                ...trainerData,
+                                x: trainerPos.x,
+                                y: trainerPos.y
+                            });
+                        }
+                    });
                 }
             });
         }
@@ -333,11 +361,32 @@ class Game {
                 const hasEncounter = encounterRate > 0 && Math.random() < encounterRate;
                 const isPokeCenter = targetTile.isPokeCenter || false;
 
-                return { moved: true, hasEncounter, isPokeCenter };
+                // Check for trainer encounter
+                const trainerEncounter = this.checkTrainerEncounter(newX, newY);
+
+                return { moved: true, hasEncounter, isPokeCenter, trainerEncounter };
             }
         }
 
-        return { moved: false, hasEncounter: false, isPokeCenter: false };
+        return { moved: false, hasEncounter: false, isPokeCenter: false, trainerEncounter: null };
+    }
+
+    checkTrainerEncounter(x, y) {
+        for (let trainer of this.trainers) {
+            // Check if player walked into trainer's position
+            if (trainer.x === x && trainer.y === y) {
+                // Check if not already defeated
+                if (!this.defeatedTrainerIds.has(trainer.id)) {
+                    return trainer;
+                }
+            }
+        }
+        return null;
+    }
+
+    defeatTrainer(trainerId) {
+        this.defeatedTrainerIds.add(trainerId);
+        this.saveGame();
     }
 
     shouldAwardPokeball() {
@@ -401,6 +450,53 @@ class Game {
         return this.caughtPokemonList.some(p => p.currentHP > 0);
     }
 
+    useItem(itemName, pokemon) {
+        if (!this.inventory[itemName] || this.inventory[itemName] <= 0) {
+            return { success: false, message: "You don't have any " + itemName };
+        }
+
+        const item = ITEMS_DATA[itemName];
+        if (!item) return { success: false, message: 'Invalid item' };
+
+        let message = '';
+        let success = false;
+
+        switch(item.effect) {
+            case 'heal':
+                if (pokemon.currentHP >= pokemon.maxHP) {
+                    return { success: false, message: `${pokemon.name} already has full HP!` };
+                }
+                const healAmount = Math.min(item.value, pokemon.maxHP - pokemon.currentHP);
+                pokemon.currentHP += healAmount;
+                message = `${pokemon.name} restored ${healAmount} HP!`;
+                success = true;
+                break;
+
+            case 'revive':
+                if (pokemon.currentHP > 0) {
+                    return { success: false, message: `${pokemon.name} hasn't fainted!` };
+                }
+                pokemon.currentHP = Math.floor(pokemon.maxHP * item.value);
+                message = `${pokemon.name} was revived!`;
+                success = true;
+                break;
+
+            case 'levelup':
+                pokemon.gainExp(pokemon.expToNextLevel);
+                message = `${pokemon.name} grew to level ${pokemon.level}!`;
+                success = true;
+                break;
+        }
+
+        if (success) {
+            this.inventory[itemName]--;
+            this.updateCaughtPokemon(pokemon);
+            this.saveGame();
+        }
+
+        return { success, message };
+    }
+
     saveGame() {
         const saveData = {
             player: {
@@ -409,10 +505,13 @@ class Game {
                 direction: this.player.direction
             },
             pokeballs: this.pokeballs,
+            money: this.money,
             steps: this.steps,
+            inventory: this.inventory,
             caughtPokemonIds: Array.from(this.caughtPokemonIds),
             seenPokemonIds: Array.from(this.seenPokemonIds || []),
-            caughtPokemonList: this.caughtPokemonList
+            caughtPokemonList: this.caughtPokemonList,
+            defeatedTrainerIds: Array.from(this.defeatedTrainerIds)
         };
 
         try {
@@ -435,10 +534,19 @@ class Game {
 
                 // Restore game state
                 this.pokeballs = data.pokeballs || 50;
+                this.money = data.money || 3000;
                 this.steps = data.steps || 0;
+                this.inventory = data.inventory || {
+                    'Potion': 5,
+                    'Super Potion': 0,
+                    'Hyper Potion': 0,
+                    'Revive': 0,
+                    'Rare Candy': 0
+                };
                 this.caughtPokemonIds = new Set(data.caughtPokemonIds || []);
                 this.seenPokemonIds = new Set(data.seenPokemonIds || []);
                 this.caughtPokemonList = data.caughtPokemonList || [];
+                this.defeatedTrainerIds = new Set(data.defeatedTrainerIds || []);
 
                 console.log('Game loaded successfully!');
             }

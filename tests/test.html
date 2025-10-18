@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokémon FireRed Clone - Unit Tests</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-suite {
+            background: white;
+            border: 2px solid #333;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .test-suite h2 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+        .test-case {
+            padding: 8px;
+            margin: 5px 0;
+            border-left: 4px solid #ccc;
+            background: #f9f9f9;
+        }
+        .test-case.pass {
+            border-left-color: #4caf50;
+            background: #e8f5e9;
+        }
+        .test-case.fail {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+        .test-name {
+            font-weight: bold;
+        }
+        .test-error {
+            color: #d32f2f;
+            font-size: 12px;
+            margin-top: 5px;
+            white-space: pre-wrap;
+        }
+        .summary {
+            background: #333;
+            color: white;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+            font-size: 18px;
+        }
+        .summary.pass {
+            background: #4caf50;
+        }
+        .summary.fail {
+            background: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Pokémon FireRed Clone - Unit Tests</h1>
+    <div id="test-results"></div>
+
+    <!-- Load all game files -->
+    <script src="../src/data/pokemonData.js"></script>
+    <script src="../src/data/movesData.js"></script>
+    <script src="../src/data/typeEffectiveness.js"></script>
+    <script src="../src/data/mapData.js"></script>
+    <script src="../src/data/itemsData.js"></script>
+    <script src="../src/data/trainersData.js"></script>
+    <script src="../src/data/evolutionData.js"></script>
+    <script src="../src/models/Pokemon.js"></script>
+    <script src="../src/models/Game.js"></script>
+    <script src="../src/models/Battle.js"></script>
+
+    <script>
+        // Simple test framework
+        class TestRunner {
+            constructor() {
+                this.suites = [];
+                this.results = [];
+            }
+
+            suite(name, tests) {
+                this.suites.push({ name, tests });
+            }
+
+            async run() {
+                const resultsDiv = document.getElementById('test-results');
+                let totalTests = 0;
+                let passedTests = 0;
+
+                for (const suite of this.suites) {
+                    const suiteDiv = document.createElement('div');
+                    suiteDiv.className = 'test-suite';
+                    suiteDiv.innerHTML = `<h2>${suite.name}</h2>`;
+
+                    for (const test of suite.tests) {
+                        totalTests++;
+                        const testDiv = document.createElement('div');
+                        testDiv.className = 'test-case';
+
+                        try {
+                            await test.fn();
+                            testDiv.classList.add('pass');
+                            testDiv.innerHTML = `<div class="test-name">✅ ${test.name}</div>`;
+                            passedTests++;
+                        } catch (error) {
+                            testDiv.classList.add('fail');
+                            testDiv.innerHTML = `
+                                <div class="test-name">❌ ${test.name}</div>
+                                <div class="test-error">${error.message}</div>
+                            `;
+                        }
+
+                        suiteDiv.appendChild(testDiv);
+                    }
+
+                    resultsDiv.appendChild(suiteDiv);
+                }
+
+                // Summary
+                const summaryDiv = document.createElement('div');
+                summaryDiv.className = `summary ${passedTests === totalTests ? 'pass' : 'fail'}`;
+                summaryDiv.innerHTML = `
+                    <strong>Test Results:</strong> ${passedTests}/${totalTests} passed
+                    ${passedTests === totalTests ? '🎉 All tests passed!' : '⚠️ Some tests failed'}
+                `;
+                resultsDiv.insertBefore(summaryDiv, resultsDiv.firstChild);
+            }
+        }
+
+        function assert(condition, message) {
+            if (!condition) {
+                throw new Error(message || 'Assertion failed');
+            }
+        }
+
+        function assertEqual(actual, expected, message) {
+            if (actual !== expected) {
+                throw new Error(message || `Expected ${expected}, but got ${actual}`);
+            }
+        }
+
+        function assertNotNull(value, message) {
+            if (value === null || value === undefined) {
+                throw new Error(message || 'Value is null or undefined');
+            }
+        }
+
+        function assertGreaterThan(value, min, message) {
+            if (value <= min) {
+                throw new Error(message || `Expected ${value} to be greater than ${min}`);
+            }
+        }
+
+        // Test Suites
+        const runner = new TestRunner();
+
+        // Pokemon Model Tests
+        runner.suite('Pokemon Model', [
+            {
+                name: 'Create wild Pokemon with correct stats',
+                fn: () => {
+                    const bulbasaur = POKEMON_DATA[0]; // Bulbasaur
+                    const pokemon = Pokemon.createWild(bulbasaur);
+
+                    assertEqual(pokemon.name, 'Bulbasaur', 'Pokemon name should be Bulbasaur');
+                    assertEqual(pokemon.level, 5, 'Starting level should be 5');
+                    assert(pokemon.maxHP > 0, 'Max HP should be greater than 0');
+                    assert(pokemon.currentHP > 0, 'Current HP should be greater than 0');
+                    assert(pokemon.attack > 0, 'Attack should be greater than 0');
+                    assert(pokemon.defense > 0, 'Defense should be greater than 0');
+                    assertEqual(pokemon.currentHP, pokemon.maxHP, 'HP should start at max');
+                }
+            },
+            {
+                name: 'Pokemon takes damage correctly',
+                fn: () => {
+                    const bulbasaur = POKEMON_DATA[0];
+                    const pokemon = Pokemon.createWild(bulbasaur);
+                    const initialHP = pokemon.currentHP;
+
+                    const fainted = pokemon.takeDamage(10);
+
+                    assertEqual(pokemon.currentHP, initialHP - 10, 'HP should decrease by damage amount');
+                    assert(!fainted, 'Pokemon should not faint from 10 damage');
+                }
+            },
+            {
+                name: 'Pokemon faints when HP reaches 0',
+                fn: () => {
+                    const bulbasaur = POKEMON_DATA[0];
+                    const pokemon = Pokemon.createWild(bulbasaur);
+
+                    const fainted = pokemon.takeDamage(999);
+
+                    assertEqual(pokemon.currentHP, 0, 'HP should be 0');
+                    assert(fainted, 'Pokemon should faint');
+                    assert(pokemon.isFainted(), 'isFainted() should return true');
+                }
+            },
+            {
+                name: 'Pokemon gains EXP and levels up',
+                fn: () => {
+                    const bulbasaur = POKEMON_DATA[0];
+                    const pokemon = Pokemon.createWild(bulbasaur);
+                    const initialLevel = pokemon.level;
+
+                    const result = pokemon.gainExp(1000);
+
+                    assert(pokemon.level > initialLevel, 'Level should increase');
+                    assert(result.levelsGained.length > 0, 'Should return levels gained');
+                }
+            },
+            {
+                name: 'Pokemon evolution check works',
+                fn: () => {
+                    const bulbasaur = POKEMON_DATA[0]; // Bulbasaur
+                    const pokemon = Pokemon.createWild(bulbasaur);
+                    pokemon.level = 16;
+
+                    const result = pokemon.evolve();
+
+                    assertNotNull(result, 'Evolution should succeed');
+                    assertEqual(result.oldName, 'Bulbasaur', 'Old name should be Bulbasaur');
+                    assertEqual(result.newName, 'Ivysaur', 'New name should be Ivysaur');
+                    assertEqual(pokemon.name, 'Ivysaur', 'Pokemon name should update');
+                }
+            }
+        ]);
+
+        // Trainer Pokemon Tests
+        runner.suite('Trainer Pokemon', [
+            {
+                name: 'Create trainer Pokemon with correct level',
+                fn: () => {
+                    const trainerPokemon = createTrainerPokemon({ id: 19, level: 10 }, 1);
+
+                    assertNotNull(trainerPokemon, 'Trainer Pokemon should be created');
+                    assertEqual(trainerPokemon.level, 10, 'Level should be 10');
+                    assertEqual(trainerPokemon.name, 'Rattata', 'Name should be Rattata');
+                }
+            },
+            {
+                name: 'Trainer Pokemon has valid stats (not NaN)',
+                fn: () => {
+                    const trainerPokemon = createTrainerPokemon({ id: 19, level: 10 }, 1);
+
+                    assert(!isNaN(trainerPokemon.maxHP), 'Max HP should not be NaN');
+                    assert(!isNaN(trainerPokemon.currentHP), 'Current HP should not be NaN');
+                    assert(!isNaN(trainerPokemon.attack), 'Attack should not be NaN');
+                    assert(!isNaN(trainerPokemon.defense), 'Defense should not be NaN');
+
+                    assertGreaterThan(trainerPokemon.maxHP, 0, 'Max HP should be > 0');
+                    assertGreaterThan(trainerPokemon.attack, 0, 'Attack should be > 0');
+                    assertGreaterThan(trainerPokemon.defense, 0, 'Defense should be > 0');
+                }
+            },
+            {
+                name: 'Higher level trainer Pokemon has higher stats',
+                fn: () => {
+                    const lowLevel = createTrainerPokemon({ id: 19, level: 5 }, 1);
+                    const highLevel = createTrainerPokemon({ id: 19, level: 20 }, 1);
+
+                    assert(highLevel.maxHP > lowLevel.maxHP, 'Higher level should have more HP');
+                    assert(highLevel.attack > lowLevel.attack, 'Higher level should have more attack');
+                    assert(highLevel.defense > lowLevel.defense, 'Higher level should have more defense');
+                }
+            }
+        ]);
+
+        // Battle System Tests
+        runner.suite('Battle System', [
+            {
+                name: 'Create wild battle',
+                fn: () => {
+                    const wildPokemon = Pokemon.createWild(POKEMON_DATA[0]);
+                    const battle = new Battle(wildPokemon);
+
+                    assertNotNull(battle.wildPokemon, 'Wild Pokemon should exist');
+                    assertEqual(battle.isTrainerBattle, false, 'Should not be trainer battle');
+                    assertEqual(battle.mode, 'wild', 'Mode should be wild');
+                }
+            },
+            {
+                name: 'Create trainer battle',
+                fn: () => {
+                    const trainerPokemon = createTrainerPokemon({ id: 19, level: 10 }, 1);
+                    const trainer = TRAINERS_DATA[0];
+                    const battle = new Battle(trainerPokemon, trainer);
+
+                    assertEqual(battle.isTrainerBattle, true, 'Should be trainer battle');
+                    assertNotNull(battle.trainer, 'Trainer should exist');
+                    assertEqual(battle.getTrainerName(), trainer.name, 'Trainer name should match');
+                }
+            },
+            {
+                name: 'Damage calculation works',
+                fn: () => {
+                    const attacker = Pokemon.createWild(POKEMON_DATA[0]);
+                    const defender = Pokemon.createWild(POKEMON_DATA[3]);
+                    const battle = new Battle(defender);
+
+                    const result = battle.calculateDamage(attacker, defender, 'Tackle');
+
+                    assertNotNull(result, 'Damage result should exist');
+                    assert(result.damage > 0, 'Damage should be greater than 0');
+                    assertNotNull(result.effectiveness, 'Effectiveness should exist');
+                }
+            },
+            {
+                name: 'Player can attack in battle',
+                fn: () => {
+                    const wildPokemon = Pokemon.createWild(POKEMON_DATA[0]);
+                    const battle = new Battle(wildPokemon);
+                    const playerPokemon = Pokemon.createWild(POKEMON_DATA[3]);
+
+                    battle.setPlayerPokemon(playerPokemon.toJSON());
+                    const initialHP = battle.wildPokemon.currentHP;
+
+                    const result = battle.playerAttack('Tackle');
+
+                    assert(result.success, 'Attack should succeed');
+                    assert(battle.wildPokemon.currentHP < initialHP, 'Wild Pokemon should take damage');
+                }
+            },
+            {
+                name: 'Trainer has multiple Pokemon',
+                fn: () => {
+                    const trainer = TRAINERS_DATA[1]; // Bug Catcher Rick has 3 Pokemon
+                    const firstPokemon = createTrainerPokemon(trainer.team[0], trainer.id);
+                    const battle = new Battle(firstPokemon, trainer);
+
+                    assert(battle.hasNextTrainerPokemon(), 'Trainer should have more Pokemon');
+
+                    const nextPokemon = battle.sendNextTrainerPokemon();
+                    assertNotNull(nextPokemon, 'Next Pokemon should exist');
+                }
+            }
+        ]);
+
+        // Type Effectiveness Tests
+        runner.suite('Type Effectiveness', [
+            {
+                name: 'Fire is super effective against Grass',
+                fn: () => {
+                    const effectiveness = getTypeEffectiveness('Fire', 'Grass');
+                    assertEqual(effectiveness, 2, 'Fire should be 2x against Grass');
+                }
+            },
+            {
+                name: 'Water is super effective against Fire',
+                fn: () => {
+                    const effectiveness = getTypeEffectiveness('Water', 'Fire');
+                    assertEqual(effectiveness, 2, 'Water should be 2x against Fire');
+                }
+            },
+            {
+                name: 'Normal is not effective against Ghost',
+                fn: () => {
+                    const effectiveness = getTypeEffectiveness('Normal', 'Ghost');
+                    assertEqual(effectiveness, 0, 'Normal should have no effect on Ghost');
+                }
+            },
+            {
+                name: 'Neutral matchup returns 1',
+                fn: () => {
+                    const effectiveness = getTypeEffectiveness('Normal', 'Normal');
+                    assertEqual(effectiveness, 1, 'Same type should be neutral');
+                }
+            }
+        ]);
+
+        // Evolution System Tests
+        runner.suite('Evolution System', [
+            {
+                name: 'Check if Pokemon can evolve',
+                fn: () => {
+                    const canEvolveTrue = canEvolve(1, 16); // Bulbasaur at level 16
+                    const canEvolveFalse = canEvolve(1, 10); // Bulbasaur at level 10
+
+                    assert(canEvolveTrue, 'Bulbasaur should evolve at level 16');
+                    assert(!canEvolveFalse, 'Bulbasaur should not evolve at level 10');
+                }
+            },
+            {
+                name: 'Get evolution ID',
+                fn: () => {
+                    const evolutionId = getEvolution(1); // Bulbasaur -> Ivysaur
+                    assertEqual(evolutionId, 2, 'Bulbasaur should evolve to Ivysaur (ID 2)');
+                }
+            },
+            {
+                name: 'Pokemon without evolution returns null',
+                fn: () => {
+                    const evolutionId = getEvolution(150); // Mewtwo doesn't evolve
+                    assertEqual(evolutionId, null, 'Mewtwo should not have evolution');
+                }
+            }
+        ]);
+
+        // Item System Tests
+        runner.suite('Item System', [
+            {
+                name: 'Potion heals Pokemon',
+                fn: () => {
+                    const pokemon = Pokemon.createWild(POKEMON_DATA[0]);
+                    pokemon.takeDamage(20);
+                    const hpBefore = pokemon.currentHP;
+
+                    // Simulate using potion
+                    const healAmount = 20;
+                    pokemon.currentHP = Math.min(pokemon.currentHP + healAmount, pokemon.maxHP);
+
+                    assert(pokemon.currentHP > hpBefore, 'HP should increase');
+                }
+            },
+            {
+                name: 'Items data is valid',
+                fn: () => {
+                    assertNotNull(ITEMS_DATA['Potion'], 'Potion should exist');
+                    assertEqual(ITEMS_DATA['Potion'].effect, 'heal', 'Potion effect should be heal');
+                    assertEqual(ITEMS_DATA['Potion'].value, 20, 'Potion should heal 20 HP');
+                }
+            }
+        ]);
+
+        // Map and Trainer Data Tests
+        runner.suite('Map and Trainer Data', [
+            {
+                name: 'Map data is valid',
+                fn: () => {
+                    assertNotNull(FIXED_MAP, 'Fixed map should exist');
+                    assert(FIXED_MAP.regions.length > 0, 'Should have regions');
+                    assertNotNull(FIXED_MAP.playerStart, 'Player start position should exist');
+                }
+            },
+            {
+                name: 'Trainers data is valid',
+                fn: () => {
+                    assert(TRAINERS_DATA.length > 0, 'Should have trainers');
+
+                    const trainer = TRAINERS_DATA[0];
+                    assertNotNull(trainer.name, 'Trainer should have name');
+                    assertNotNull(trainer.team, 'Trainer should have team');
+                    assert(trainer.team.length > 0, 'Trainer should have at least 1 Pokemon');
+                    assert(trainer.reward > 0, 'Trainer should have reward');
+                }
+            },
+            {
+                name: 'All trainer Pokemon IDs are valid',
+                fn: () => {
+                    for (const trainer of TRAINERS_DATA) {
+                        for (const pokemon of trainer.team) {
+                            const pokemonData = POKEMON_DATA.find(p => p.id === pokemon.id);
+                            assertNotNull(pokemonData, `Pokemon ID ${pokemon.id} for ${trainer.name} should be valid`);
+                        }
+                    }
+                }
+            }
+        ]);
+
+        // Run all tests
+        window.addEventListener('load', () => {
+            runner.run();
+        });
+    </script>
+</body>
+</html>

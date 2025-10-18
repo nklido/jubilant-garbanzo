@@ -1,10 +1,15 @@
 class Battle {
-    constructor(wildPokemon) {
+    constructor(wildPokemon, trainer = null) {
         this.wildPokemon = wildPokemon;
         this.playerPokemon = null;
         this.mode = 'wild'; // 'wild' or 'fighting'
         this.isPlayerTurn = true;
         this.isActive = true;
+
+        // Trainer battle properties
+        this.trainer = trainer;
+        this.isTrainerBattle = trainer !== null;
+        this.trainerCurrentPokemonIndex = 0;
     }
 
     setPlayerPokemon(pokemon) {
@@ -101,5 +106,29 @@ class Battle {
 
     end() {
         this.isActive = false;
+    }
+
+    // Trainer battle methods
+    hasNextTrainerPokemon() {
+        if (!this.isTrainerBattle || !this.trainer) return false;
+        return this.trainerCurrentPokemonIndex < this.trainer.team.length - 1;
+    }
+
+    sendNextTrainerPokemon() {
+        if (!this.hasNextTrainerPokemon()) return null;
+
+        this.trainerCurrentPokemonIndex++;
+        const nextPokemonData = this.trainer.team[this.trainerCurrentPokemonIndex];
+        this.wildPokemon = createTrainerPokemon(nextPokemonData, this.trainer.id);
+
+        return this.wildPokemon;
+    }
+
+    getTrainerName() {
+        return this.trainer ? this.trainer.name : null;
+    }
+
+    getReward() {
+        return this.trainer ? this.trainer.reward : 0;
     }
 }

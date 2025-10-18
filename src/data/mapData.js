@@ -62,6 +62,12 @@ const ROUTE_1 = {
         [3, 7, 7, 0, 0, 0, 1, 1, 1, 0, 0, 0, 7, 7, 3],
         [3, 0, 0, 0, 6, 0, 1, 1, 1, 0, 6, 0, 0, 0, 3],
         [3, 3, 3, 3, 3, 3, 1, 1, 1, 3, 3, 3, 3, 3, 3]
+    ],
+    trainers: [
+        { trainerId: 1, x: 19, y: 32 }, // Youngster Ben
+        { trainerId: 2, x: 24, y: 28 }, // Bug Catcher Rick
+        { trainerId: 3, x: 17, y: 25 }, // Lass Janice
+        { trainerId: 5, x: 26, y: 23 }  // Bug Catcher Sammy
     ]
 };
 
@@ -88,6 +94,9 @@ const VIRIDIAN_CITY = {
         [3, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 3],
         [3, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 3],
         [3, 3, 3, 3, 3, 3, 1, 1, 1, 3, 3, 3, 3, 3, 3]
+    ],
+    trainers: [
+        { trainerId: 7, x: 17, y: 8 }  // Gym Leader Brock (inside gym)
     ]
 };
 

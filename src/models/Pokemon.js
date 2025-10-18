@@ -63,14 +63,20 @@ class Pokemon {
     gainExp(amount) {
         this.exp += amount;
         const levelsGained = [];
+        let shouldEvolve = false;
 
         while (this.exp >= this.expToNextLevel) {
             this.exp -= this.expToNextLevel;
             this.levelUp();
             levelsGained.push(this.level);
+
+            // Check if can evolve after level up
+            if (typeof canEvolve !== 'undefined' && canEvolve(this.id, this.level)) {
+                shouldEvolve = true;
+            }
         }
 
-        return levelsGained;
+        return { levelsGained, shouldEvolve };
     }
 
     levelUp() {
@@ -83,6 +89,35 @@ class Pokemon {
         this.attack = Math.floor(this.attack * 1.05);
         this.defense = Math.floor(this.defense * 1.05);
         this.expToNextLevel = this.calculateExpToNextLevel();
+    }
+
+    evolve() {
+        if (typeof getEvolution === 'undefined') return null;
+
+        const evolutionId = getEvolution(this.id);
+        if (!evolutionId) return null;
+
+        const newSpeciesData = POKEMON_DATA.find(p => p.id === evolutionId);
+        if (!newSpeciesData) return null;
+
+        // Keep current stats but update to new species
+        const oldName = this.name;
+        this.id = newSpeciesData.id;
+        this.name = newSpeciesData.name;
+        this.type = newSpeciesData.type;
+        this.image = newSpeciesData.image;
+
+        // Recalculate base stats with evolution boost
+        this.baseHP = newSpeciesData.baseHP;
+        const oldMaxHP = this.maxHP;
+        this.maxHP = Math.floor((newSpeciesData.baseHP * 2 * this.level) / 100) + this.level + 10;
+        this.currentHP += (this.maxHP - oldMaxHP); // Heal by HP difference
+
+        this.attack = Math.floor((newSpeciesData.attack * 2 * this.level) / 100) + 5;
+        this.defense = Math.floor((newSpeciesData.defense * 2 * this.level) / 100) + 5;
+        this.moves = newSpeciesData.moves;
+
+        return { oldName, newName: this.name };
     }
 
     toJSON() {

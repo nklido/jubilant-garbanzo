@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quick Trainer Pokemon Test</title>
+    <style>
+        body { font-family: monospace; padding: 20px; }
+        .pass { color: green; font-weight: bold; }
+        .fail { color: red; font-weight: bold; }
+        pre { background: #f5f5f5; padding: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Quick Trainer Pokemon Test</h1>
+    <div id="results"></div>
+
+    <script src="../src/data/pokemonData.js"></script>
+    <script src="../src/data/movesData.js"></script>
+    <script src="../src/data/trainersData.js"></script>
+    <script src="../src/models/Pokemon.js"></script>
+
+    <script>
+        const results = document.getElementById('results');
+
+        function log(message, isPass = null) {
+            const div = document.createElement('div');
+            if (isPass !== null) {
+                div.className = isPass ? 'pass' : 'fail';
+                div.textContent = (isPass ? '✅ PASS: ' : '❌ FAIL: ') + message;
+            } else {
+                div.textContent = message;
+            }
+            results.appendChild(div);
+        }
+
+        function test() {
+            log('=== Testing Trainer Pokemon Creation ===\n');
+
+            // Test 1: Create level 10 Rattata
+            log('\n--- Test 1: Create Rattata Level 10 ---');
+            const rattata = createTrainerPokemon({ id: 19, level: 10 }, 1);
+
+            log('Pokemon: ' + rattata.name);
+            log('Level: ' + rattata.level);
+            log('Max HP: ' + rattata.maxHP);
+            log('Current HP: ' + rattata.currentHP);
+            log('Attack: ' + rattata.attack);
+            log('Defense: ' + rattata.defense);
+
+            const hasNaN = isNaN(rattata.maxHP) || isNaN(rattata.currentHP) ||
+                          isNaN(rattata.attack) || isNaN(rattata.defense);
+
+            log('\nHas NaN values? ' + hasNaN, !hasNaN);
+            log('Stats are positive? ' + (rattata.maxHP > 0 && rattata.attack > 0), rattata.maxHP > 0);
+
+            // Test 2: Create level 12 Geodude
+            log('\n--- Test 2: Create Geodude Level 12 ---');
+            const geodude = createTrainerPokemon({ id: 74, level: 12 }, 7);
+
+            log('Pokemon: ' + geodude.name);
+            log('Level: ' + geodude.level);
+            log('Max HP: ' + geodude.maxHP);
+            log('Current HP: ' + geodude.currentHP);
+            log('Attack: ' + geodude.attack);
+            log('Defense: ' + geodude.defense);
+
+            const geodudeOk = !isNaN(geodude.maxHP) && geodude.maxHP > 0;
+            log('\nGeodude stats valid? ' + geodudeOk, geodudeOk);
+
+            // Test 3: Verify level scaling
+            log('\n--- Test 3: Level Scaling ---');
+            const low = createTrainerPokemon({ id: 19, level: 5 }, 1);
+            const high = createTrainerPokemon({ id: 19, level: 20 }, 1);
+
+            log('Level 5 HP: ' + low.maxHP);
+            log('Level 20 HP: ' + high.maxHP);
+            log('Higher level has more HP? ' + (high.maxHP > low.maxHP), high.maxHP > low.maxHP);
+
+            // Test 4: All trainer Pokemon
+            log('\n--- Test 4: All Trainer Pokemon ---');
+            let allValid = true;
+            for (const trainer of TRAINERS_DATA) {
+                for (const pokemon of trainer.team) {
+                    const p = createTrainerPokemon(pokemon, trainer.id);
+                    if (isNaN(p.maxHP) || isNaN(p.attack) || isNaN(p.defense)) {
+                        log(`FAIL: ${p.name} has NaN stats!`, false);
+                        allValid = false;
+                    }
+                }
+            }
+
+            if (allValid) {
+                log('All trainer Pokemon have valid stats!', true);
+            }
+
+            log('\n=== Test Complete ===');
+        }
+
+        test();
+    </script>
+</body>
+</html>

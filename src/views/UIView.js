@@ -2,11 +2,19 @@ class UIView {
     constructor() {
         this.stepCounterElement = document.getElementById('step-counter');
         this.messageDisplayElement = document.getElementById('message-display');
+        this.inventoryDisplayElement = document.getElementById('inventory-display');
     }
 
-    updateStepCounter(steps) {
+    updateStepCounter(steps, money) {
         if (this.stepCounterElement) {
-            this.stepCounterElement.textContent = `Steps: ${steps}`;
+            this.stepCounterElement.textContent = `Steps: ${steps} | Money: $${money}`;
+        }
+    }
+
+    updateInventoryDisplay(inventory, pokeballs) {
+        if (this.inventoryDisplayElement) {
+            const potionCount = inventory['Potion'] || 0;
+            this.inventoryDisplayElement.textContent = `Potions: ${potionCount} | Pokéballs: ${pokeballs}`;
         }
     }
 

@@ -16,16 +16,41 @@ class BattleController {
         this.battleView.setText(`A wild ${this.battle.wildPokemon.name} appeared!`);
     }
 
+    startTrainerBattle() {
+        this.battleView.show();
+        this.battleView.showTrainerSprite(this.battle.trainer.sprite);
+        this.battleView.resetPlayerDisplay(this.game.pokeballs);
+
+        const trainerName = this.battle.getTrainerName();
+        this.battleView.setText(`${trainerName} wants to battle!`);
+
+        setTimeout(() => {
+            this.battleView.hideTrainerSprite();
+            this.battleView.showWildPokemon(this.battle.wildPokemon);
+            this.battleView.setText(`${trainerName} sent out ${this.battle.wildPokemon.name}!`);
+            setTimeout(() => {
+                this.handleFight();
+            }, 1500);
+        }, 1500);
+    }
+
     setupMainOptions() {
-        this.battleView.setupMainOptions(
-            this.game.hasCaughtPokemon(),
-            this.game.pokeballs,
-            {
-                onFight: () => this.handleFight(),
-                onCatch: () => this.handleCatch(),
-                onFlee: () => this.handleFlee()
-            }
-        );
+        // Trainer battles: can't catch or flee
+        if (this.battle.isTrainerBattle) {
+            this.battleView.setupTrainerOptions({
+                onFight: () => this.handleFight()
+            });
+        } else {
+            this.battleView.setupMainOptions(
+                this.game.hasCaughtPokemon(),
+                this.game.pokeballs,
+                {
+                    onFight: () => this.handleFight(),
+                    onCatch: () => this.handleCatch(),
+                    onFlee: () => this.handleFlee()
+                }
+            );
+        }
     }
 
     handleFight() {
@@ -113,29 +138,39 @@ class BattleController {
 
             setTimeout(() => {
                 if (result.enemyFainted) {
-                    this.battleView.setText(`Wild ${this.battle.wildPokemon.name} fainted!`);
+                    const pokemonName = this.battle.isTrainerBattle ? this.battle.wildPokemon.name : `Wild ${this.battle.wildPokemon.name}`;
+                    this.battleView.setText(`${pokemonName} fainted!`);
 
                     // Award XP
                     const expGained = Math.floor(this.battle.wildPokemon.level * 50);
-                    const levelsGained = this.battle.playerPokemon.gainExp(expGained);
+                    const expResult = this.battle.playerPokemon.gainExp(expGained);
 
                     setTimeout(() => {
                         this.battleView.setText(`${this.battle.playerPokemon.name} gained ${expGained} EXP!`);
 
-                        if (levelsGained.length > 0) {
+                        const afterExpCallback = () => {
+                            // Check for evolution
+                            if (expResult.shouldEvolve) {
+                                this.handleEvolution();
+                            } else {
+                                this.game.updateCaughtPokemon(this.battle.playerPokemon);
+
+                                // Check if trainer has more Pokemon
+                                if (this.battle.isTrainerBattle && this.battle.hasNextTrainerPokemon()) {
+                                    this.sendNextTrainerPokemon();
+                                } else {
+                                    this.handleVictory();
+                                }
+                            }
+                        };
+
+                        if (expResult.levelsGained.length > 0) {
                             setTimeout(() => {
                                 this.battleView.setText(`${this.battle.playerPokemon.name} grew to level ${this.battle.playerPokemon.level}!`);
-
-                                setTimeout(() => {
-                                    this.game.updateCaughtPokemon(this.battle.playerPokemon);
-                                    this.endBattle();
-                                }, 1500);
+                                setTimeout(afterExpCallback, 1500);
                             }, 1500);
                         } else {
-                            setTimeout(() => {
-                                this.game.updateCaughtPokemon(this.battle.playerPokemon);
-                                this.endBattle();
-                            }, 1500);
+                            setTimeout(afterExpCallback, 1500);
                         }
                     }, 1500);
                 } else {
@@ -147,14 +182,15 @@ class BattleController {
     }
 
     handleEnemyTurn() {
-        this.battleView.setText(`Wild ${this.battle.wildPokemon.name}'s turn...`);
+        const pokemonName = this.battle.isTrainerBattle ? this.battle.wildPokemon.name : `Wild ${this.battle.wildPokemon.name}`;
+        this.battleView.setText(`${pokemonName}'s turn...`);
 
         setTimeout(() => {
             const result = this.battle.enemyAttack();
 
             if (!result.success) return;
 
-            this.battleView.setText(`Wild ${this.battle.wildPokemon.name} used ${result.moveName}!`);
+            this.battleView.setText(`${pokemonName} used ${result.moveName}!`);
 
             // Get move type for animation
             const moveData = MOVES_DATA[result.moveName];
@@ -259,6 +295,76 @@ class BattleController {
         setTimeout(() => {
             this.endBattle();
         }, 1000);
+    }
+
+    sendNextTrainerPokemon() {
+        const nextPokemon = this.battle.sendNextTrainerPokemon();
+        const trainerName = this.battle.getTrainerName();
+
+        this.battleView.setText(`${trainerName} sent out ${nextPokemon.name}!`);
+        this.battleView.showWildPokemon(nextPokemon);
+
+        setTimeout(() => {
+            this.battleView.setText(`What will ${this.battle.playerPokemon.name} do?`);
+            this.battleView.enableAllButtons();
+        }, 1500);
+    }
+
+    handleEvolution() {
+        this.battleView.setText(`What? ${this.battle.playerPokemon.name} is evolving!`);
+
+        setTimeout(() => {
+            const evolutionResult = this.battle.playerPokemon.evolve();
+
+            if (evolutionResult) {
+                this.battleView.showPlayerPokemon(this.battle.playerPokemon, this.game.pokeballs);
+                this.battleView.setText(`${evolutionResult.oldName} evolved into ${evolutionResult.newName}!`);
+
+                setTimeout(() => {
+                    this.game.updateCaughtPokemon(this.battle.playerPokemon);
+                    this.pokedexView.update(this.game.seenPokemonIds, this.game.caughtPokemonIds);
+
+                    // Continue with battle flow
+                    if (this.battle.isTrainerBattle && this.battle.hasNextTrainerPokemon()) {
+                        this.sendNextTrainerPokemon();
+                    } else {
+                        this.handleVictory();
+                    }
+                }, 2000);
+            } else {
+                // Evolution failed, continue normally
+                this.game.updateCaughtPokemon(this.battle.playerPokemon);
+
+                if (this.battle.isTrainerBattle && this.battle.hasNextTrainerPokemon()) {
+                    this.sendNextTrainerPokemon();
+                } else {
+                    this.handleVictory();
+                }
+            }
+        }, 1500);
+    }
+
+    handleVictory() {
+        if (this.battle.isTrainerBattle) {
+            const trainerName = this.battle.getTrainerName();
+            const reward = this.battle.getReward();
+
+            this.battleView.setText(`You defeated ${trainerName}!`);
+
+            setTimeout(() => {
+                this.game.money += reward;
+                this.game.defeatTrainer(this.battle.trainer.id);
+                this.battleView.setText(`You won $${reward}!`);
+                this.uiView.updateStepCounter(this.game.steps, this.game.money);
+
+                setTimeout(() => {
+                    this.endBattle();
+                }, 2000);
+            }, 1500);
+        } else {
+            // Wild battle - just end
+            this.endBattle();
+        }
     }
 
     endBattle() {

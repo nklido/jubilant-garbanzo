@@ -67,6 +67,38 @@ class MapView {
             }
         }
 
+        // Draw trainers
+        if (game.trainers) {
+            game.trainers.forEach(trainer => {
+                // Only draw if not defeated and in viewport
+                if (!game.defeatedTrainerIds.has(trainer.id)) {
+                    const screenX = (trainer.x - camera.x) * tileSize;
+                    const screenY = (trainer.y - camera.y) * tileSize;
+
+                    // Check if trainer is in viewport
+                    if (trainer.x >= camera.x && trainer.x < camera.x + game.viewportWidth &&
+                        trainer.y >= camera.y && trainer.y < camera.y + game.viewportHeight) {
+
+                        // Draw trainer sprite (circle with color based on class)
+                        ctx.fillStyle = this.getTrainerColor(trainer.class);
+                        ctx.beginPath();
+                        ctx.arc(screenX + tileSize / 2, screenY + tileSize / 2, tileSize / 3, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = '#000';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+
+                        // Add exclamation mark for visibility
+                        ctx.fillStyle = '#fff';
+                        ctx.font = 'bold 20px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('!', screenX + tileSize / 2, screenY + tileSize / 2);
+                    }
+                }
+            });
+        }
+
         // Draw player (relative to camera)
         let playerScreenX = (game.player.x - camera.x) * tileSize;
         let playerScreenY = (game.player.y - camera.y) * tileSize;
@@ -296,6 +328,16 @@ class MapView {
                 ctx.fillText('G', x + 16, y + 16);
                 break;
         }
+    }
+
+    getTrainerColor(trainerClass) {
+        const colors = {
+            'Youngster': '#4169e1',
+            'Bug Catcher': '#90ee90',
+            'Lass': '#ff69b4',
+            'Gym Leader': '#ffd700'
+        };
+        return colors[trainerClass] || '#808080';
     }
 
     show() {
